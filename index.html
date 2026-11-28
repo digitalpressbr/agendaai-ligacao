@@ -95,6 +95,51 @@ marcarModelo();
 
 let ligacao = null;
 
+// Som baixinho de teclado enquanto a atendente consulta a agenda, como uma pessoa olhando no computador.
+// É gerado aqui mesmo (ruído curto e abafado), toca só neste aparelho e não vai para a ligação.
+const teclado = {
+  ctx: null, ruido: null, timer: null, ligado: false, desde: 0,
+  preparar() {
+    if (this.ctx) { this.ctx.resume().catch(() => {}); return; }
+    const C = window.AudioContext || window.webkitAudioContext;
+    if (!C) return;
+    this.ctx = new C();
+    const n = Math.floor(this.ctx.sampleRate * 0.03);
+    this.ruido = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+    const d = this.ruido.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+  },
+  tecla() {
+    const c = this.ctx;
+    const fonte = c.createBufferSource();
+    fonte.buffer = this.ruido;
+    fonte.playbackRate.value = 0.8 + Math.random() * 0.5;
+    const filtro = c.createBiquadFilter();
+    filtro.type = "bandpass";
+    filtro.frequency.value = 1800 + Math.random() * 1400;
+    filtro.Q.value = 1.2;
+    const volume = c.createGain();
+    volume.gain.value = 0.05 + Math.random() * 0.04;
+    fonte.connect(filtro).connect(volume).connect(c.destination);
+    fonte.start();
+  },
+  proxima() {
+    if (!this.ligado) return;
+    if (Date.now() - this.desde > 12000) { this.parar(); return; }
+    this.tecla();
+    // Ritmo de quem digita sem pressa: teclas soltas e, de vez em quando, uma pausa curta.
+    const espera = Math.random() < 0.15 ? 280 + Math.random() * 380 : 90 + Math.random() * 140;
+    this.timer = setTimeout(() => this.proxima(), espera);
+  },
+  comecar() {
+    if (!this.ctx || this.ligado) return;
+    this.ligado = true;
+    this.desde = Date.now();
+    this.timer = setTimeout(() => this.proxima(), 150);
+  },
+  parar() { this.ligado = false; clearTimeout(this.timer); },
+};
+
 function status(t) { $("status").textContent = t; }
 function adicionar(classe, texto) {
   const d = document.createElement("div");
@@ -147,6 +192,10 @@ async function ligar() {
   status("Liberando o microfone...");
   const lig = { pc: null, dc: null, mic: null, passe: null, modelo, inicio: 0, relogio: null, limite: null, uso: { audioEntrada: 0, audioEntradaCache: 0, textoEntrada: 0, textoEntradaCache: 0, audioSaida: 0, textoSaida: 0 }, encerrada: false, trava: null };
   ligacao = lig;
+  lig.pendentes = [];
+  lig.aguardando = 0;
+  lig.falando = false;
+  teclado.preparar();
   try {
     lig.mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     status("Chamando...");
@@ -189,14 +238,35 @@ async function ligar() {
   }
 }
 
+// Ferramenta pedida pelo modelo: começa a rodar assim que o pedido chega, sem esperar a fala dele acabar.
+function rodarFerramenta(lig, c) {
+  if (lig.pendentes.some((p) => p.call_id === c.call_id)) return;
+  status("Consultando a agenda...");
+  const promessa = servidor("ferramenta", { passe: lig.passe, nome: c.name, argumentos: c.arguments })
+    .then((r) => {
+      lig.passe = r.passe || lig.passe;
+      (r.resumos || []).forEach((t) => adicionar("resumo", t));
+      if (r.chamouSamuel) adicionar("resumo", `Pedido passado ao profissional: ${r.chamouSamuel}`);
+      return r.saida;
+    })
+    .catch((e) => `Erro ao consultar a agenda: ${e.message}. Peça desculpa e tente de novo.`);
+  lig.pendentes.push({ call_id: c.call_id, promessa });
+  if (!lig.falando) teclado.comecar();
+}
+
 async function tratarEvento(lig, ev) {
   switch (ev.type) {
-    case "output_audio_buffer.started": $("avatar").className = "avatar falando"; break;
-    case "output_audio_buffer.stopped": case "output_audio_buffer.cleared": $("avatar").className = "avatar"; break;
-    case "input_audio_buffer.speech_started": $("avatar").className = "avatar ouvindo"; break;
+    case "output_audio_buffer.started": lig.falando = true; teclado.parar(); $("avatar").className = "avatar falando"; break;
+    case "output_audio_buffer.stopped": case "output_audio_buffer.cleared":
+      lig.falando = false;
+      $("avatar").className = "avatar";
+      if (lig.pendentes.length || lig.aguardando) teclado.comecar();
+      break;
+    case "input_audio_buffer.speech_started": teclado.parar(); $("avatar").className = "avatar ouvindo"; break;
     case "input_audio_buffer.speech_stopped": $("avatar").className = "avatar"; break;
     case "conversation.item.input_audio_transcription.completed": anotarFala("Você", ev.transcript); break;
     case "response.output_audio_transcript.done": anotarFala("Atendente", ev.transcript); break;
+    case "response.output_item.done": if (ev.item?.type === "function_call" && !lig.encerrada) rodarFerramenta(lig, ev.item); break;
     case "error": console.warn("realtime", ev.error); break;
     case "response.done": {
       const u = ev.response?.usage;
@@ -209,23 +279,18 @@ async function tratarEvento(lig, ev) {
         lig.uso.audioSaida += sai.audio_tokens || 0;
         lig.uso.textoSaida += sai.text_tokens || 0;
       }
-      const chamadas = (ev.response?.output || []).filter((o) => o.type === "function_call");
-      if (!chamadas.length || lig.encerrada) break;
-      status("Consultando a agenda...");
-      for (const c of chamadas) {
-        let saida;
-        try {
-          const r = await servidor("ferramenta", { passe: lig.passe, nome: c.name, argumentos: c.arguments });
-          lig.passe = r.passe || lig.passe;
-          saida = r.saida;
-          (r.resumos || []).forEach((t) => adicionar("resumo", t));
-          if (r.chamouSamuel) adicionar("resumo", `Pedido passado ao profissional: ${r.chamouSamuel}`);
-        } catch (e) {
-          saida = `Erro ao consultar a agenda: ${e.message}. Peça desculpa e tente de novo.`;
-        }
-        if (lig.encerrada) return;
-        lig.dc.send(JSON.stringify({ type: "conversation.item.create", item: { type: "function_call_output", call_id: c.call_id, output: saida } }));
-      }
+      if (lig.encerrada) break;
+      // Garantia: alguma chamada que não passou pelo output_item.done roda agora.
+      (ev.response?.output || []).filter((o) => o.type === "function_call").forEach((c) => rodarFerramenta(lig, c));
+      if (!lig.pendentes.length) break;
+      // O lote sai da fila antes da espera: outra resposta que termine no meio não manda o mesmo resultado duas vezes.
+      const lote = lig.pendentes;
+      lig.pendentes = [];
+      lig.aguardando++;
+      const saidas = await Promise.all(lote.map((p) => p.promessa));
+      lig.aguardando--;
+      if (lig.encerrada) return;
+      lote.forEach((p, i) => lig.dc.send(JSON.stringify({ type: "conversation.item.create", item: { type: "function_call_output", call_id: p.call_id, output: saidas[i] } })));
       lig.dc.send(JSON.stringify({ type: "response.create" }));
       status("Em ligação");
       break;
@@ -237,6 +302,7 @@ async function desligar() {
   const lig = ligacao;
   if (!lig || lig.encerrada) { botaoLigado(false); return; }
   lig.encerrada = true;
+  teclado.parar();
   clearInterval(lig.relogio);
   clearTimeout(lig.limite);
   try { lig.dc && lig.dc.close(); } catch {}
