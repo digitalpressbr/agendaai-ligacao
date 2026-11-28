@@ -271,8 +271,9 @@ async function tratarEvento(lig, ev) {
     case "input_audio_buffer.speech_stopped": $("avatar").className = "avatar"; break;
     case "conversation.item.input_audio_transcription.completed": anotarFala("Você", ev.transcript); break;
     case "response.output_audio_transcript.done": anotarFala("Atendente", ev.transcript); break;
-    // A resposta com o resultado da consulta começou: as teclas param logo antes de ela voltar a falar.
-    case "response.created": if (lig.tecladoAteResposta) { lig.tecladoAteResposta = false; setTimeout(() => teclado.parar(), 400); } break;
+    // A resposta com o resultado da consulta começou: as teclas acabam logo
+    // (no máximo mais 1,2 s de teclas; a fala de espera dela ainda está tocando nessa hora).
+    case "response.created": if (lig.tecladoAteResposta) { lig.tecladoAteResposta = false; if (teclado.ligado) teclado.limite = Math.min(teclado.limite, Date.now() + 1200); } break;
     case "response.output_item.done": if (ev.item?.type === "function_call" && !lig.encerrada) rodarFerramenta(lig, ev.item); break;
     case "error": console.warn("realtime", ev.error); break;
     case "response.done": {
