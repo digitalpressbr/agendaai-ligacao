@@ -194,6 +194,7 @@ async function ligar() {
   ligacao = lig;
   lig.pendentes = [];
   lig.aguardando = 0;
+  lig.feitas = new Set();
   lig.falando = false;
   teclado.preparar();
   try {
@@ -217,8 +218,8 @@ async function ligar() {
       status(`Em ligação com ${s.atendente || "a atendente"}`);
       lig.relogio = setInterval(() => { $("tempo").textContent = mmss(Math.floor((Date.now() - lig.inicio) / 1000)); }, 500);
       lig.limite = setTimeout(() => { adicionar("aviso", "A ligação de teste chegou ao limite de 10 minutos."); desligar(); }, (s.duracaoMaxima || 600) * 1000);
-      // A atendente atende primeiro.
-      dc.send(JSON.stringify({ type: "response.create" }));
+      // A atendente atende primeiro, já falando (sem consultar nada antes do "alô").
+      dc.send(JSON.stringify({ type: "response.create", response: { tool_choice: "none" } }));
     };
     pc.onconnectionstatechange = () => { if (["failed", "disconnected"].includes(pc.connectionState) && !lig.encerrada) { adicionar("aviso", "A conexão caiu."); desligar(); } };
 
@@ -240,7 +241,8 @@ async function ligar() {
 
 // Ferramenta pedida pelo modelo: começa a rodar assim que o pedido chega, sem esperar a fala dele acabar.
 function rodarFerramenta(lig, c) {
-  if (lig.pendentes.some((p) => p.call_id === c.call_id)) return;
+  if (lig.feitas.has(c.call_id)) return;
+  lig.feitas.add(c.call_id);
   status("Consultando a agenda...");
   const promessa = servidor("ferramenta", { passe: lig.passe, nome: c.name, argumentos: c.arguments })
     .then((r) => {
