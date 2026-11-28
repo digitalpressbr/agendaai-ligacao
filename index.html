@@ -98,7 +98,7 @@ let ligacao = null;
 // Som baixinho de teclado enquanto a atendente consulta a agenda, como uma pessoa olhando no computador.
 // É gerado aqui mesmo (ruído curto e abafado), toca só neste aparelho e não vai para a ligação.
 const teclado = {
-  ctx: null, ruido: null, timer: null, ligado: false, desde: 0,
+  ctx: null, ruido: null, timer: null, ligado: false, limite: 0,
   preparar() {
     if (this.ctx) { this.ctx.resume().catch(() => {}); return; }
     const C = window.AudioContext || window.webkitAudioContext;
@@ -265,12 +265,14 @@ async function tratarEvento(lig, ev) {
     case "output_audio_buffer.stopped": case "output_audio_buffer.cleared":
       lig.falando = false;
       $("avatar").className = "avatar";
-      if (lig.pendentes.length || lig.aguardando) teclado.comecar();
+      if (lig.pendentes.length || lig.aguardando) teclado.comecar(2500);
       break;
     case "input_audio_buffer.speech_started": teclado.parar(); $("avatar").className = "avatar ouvindo"; break;
     case "input_audio_buffer.speech_stopped": $("avatar").className = "avatar"; break;
     case "conversation.item.input_audio_transcription.completed": anotarFala("Você", ev.transcript); break;
     case "response.output_audio_transcript.done": anotarFala("Atendente", ev.transcript); break;
+    // A resposta com o resultado da consulta começou: as teclas param logo antes de ela voltar a falar.
+    case "response.created": if (lig.tecladoAteResposta) { lig.tecladoAteResposta = false; setTimeout(() => teclado.parar(), 400); } break;
     case "response.output_item.done": if (ev.item?.type === "function_call" && !lig.encerrada) rodarFerramenta(lig, ev.item); break;
     case "error": console.warn("realtime", ev.error); break;
     case "response.done": {
@@ -296,6 +298,7 @@ async function tratarEvento(lig, ev) {
       lig.aguardando--;
       if (lig.encerrada) return;
       lote.forEach((p, i) => lig.dc.send(JSON.stringify({ type: "conversation.item.create", item: { type: "function_call_output", call_id: p.call_id, output: saidas[i] } })));
+      lig.tecladoAteResposta = true;
       lig.dc.send(JSON.stringify({ type: "response.create" }));
       status("Em ligação");
       break;
