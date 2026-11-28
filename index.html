@@ -76,11 +76,14 @@
 const FUNCAO = "https://hadbqjgfqfokutltiqra.supabase.co/functions/v1/agendaai-ligacao";
 const $ = (id) => document.getElementById(id);
 
-// Código de acesso: vem no link (#c=...) e fica guardado neste aparelho.
-const doLink = new URLSearchParams(location.hash.slice(1)).get("c");
+// Link pessoal (#p=...): a atendente mandou no WhatsApp do cliente; já diz quem está ligando e não fica guardado.
+// Código de acesso do teste (#c=...): fica guardado neste aparelho.
+const doHash = new URLSearchParams(location.hash.slice(1));
+const convite = doHash.get("p") || "";
+const doLink = doHash.get("c");
 if (doLink) localStorage.setItem("agendaai_codigo", doLink);
 let codigo = localStorage.getItem("agendaai_codigo") || "";
-if (!codigo) $("caixaCodigo").style.display = "flex";
+if (!codigo && !convite) $("caixaCodigo").style.display = "flex";
 $("salvarCodigo").onclick = () => {
   codigo = $("campoCodigo").value.trim();
   localStorage.setItem("agendaai_codigo", codigo);
@@ -173,7 +176,7 @@ async function servidor(acao, corpo) {
   const r = await fetch(`${FUNCAO}?acao=${acao}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ codigo, ...corpo }),
+    body: JSON.stringify(convite ? { convite, ...corpo } : { codigo, ...corpo }),
   });
   const dados = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(dados.erro || `Servidor respondeu ${r.status}`);
@@ -188,7 +191,7 @@ function botaoLigado(ligado) {
 }
 
 async function ligar() {
-  if (!codigo) { $("caixaCodigo").style.display = "flex"; status("Falta o código de acesso"); return; }
+  if (!codigo && !convite) { $("caixaCodigo").style.display = "flex"; status("Falta o código de acesso"); return; }
   $("botao").disabled = true;
   $("area").innerHTML = "";
   status("Liberando o microfone...");
