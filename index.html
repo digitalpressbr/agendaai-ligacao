@@ -125,19 +125,21 @@ const teclado = {
   },
   proxima() {
     if (!this.ligado) return;
-    if (Date.now() - this.desde > 12000) { this.parar(); return; }
+    if (Date.now() > this.limite) { this.parar(); return; }
     this.tecla();
     // Ritmo de quem digita sem pressa: teclas soltas e, de vez em quando, uma pausa curta.
     const espera = Math.random() < 0.15 ? 280 + Math.random() * 380 : 90 + Math.random() * 140;
     this.timer = setTimeout(() => this.proxima(), espera);
   },
-  comecar() {
-    if (!this.ctx || this.ligado) return;
+  // Digita por "ms" milissegundos (ou até parar); chamado de novo, só estende o tempo.
+  comecar(ms = 12000) {
+    if (!this.ctx) return;
+    this.limite = Math.max(this.limite || 0, Date.now() + ms);
+    if (this.ligado) return;
     this.ligado = true;
-    this.desde = Date.now();
     this.timer = setTimeout(() => this.proxima(), 150);
   },
-  parar() { this.ligado = false; clearTimeout(this.timer); },
+  parar() { this.ligado = false; this.limite = 0; clearTimeout(this.timer); },
 };
 
 function status(t) { $("status").textContent = t; }
@@ -253,7 +255,8 @@ function rodarFerramenta(lig, c) {
     })
     .catch((e) => `Erro ao consultar a agenda: ${e.message}. Peça desculpa e tente de novo.`);
   lig.pendentes.push({ call_id: c.call_id, promessa });
-  if (!lig.falando) teclado.comecar();
+  // Umas teclas baixinhas enquanto ela diz "deixa eu ver aqui", como quem fala olhando no computador.
+  teclado.comecar(1600 + Math.random() * 1000);
 }
 
 async function tratarEvento(lig, ev) {
