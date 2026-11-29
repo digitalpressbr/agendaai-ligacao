@@ -784,7 +784,7 @@ function abrirMarcar(data, inicio) {
       ${esc(sv.nome)}<small>${sv.cabe ? `${sv.duracaoMin} min · ${reais(sv.preco)}` : "não cabe aqui"}</small></button>`).join("")}</div>
     <label for="marcar-fone">WhatsApp (opcional)</label>
     <input id="marcar-fone" inputmode="tel" autocomplete="off" maxlength="20" placeholder="(64) 9 0000-0000">
-    <small class="dica">Com o número, o cliente recebe o lembrete da ${esc(dados.salao.atendente)}.</small>
+    <small class="dica">Com o número, o cliente recebe na hora a confirmação e, antes do horário, os lembretes da ${esc(dados.salao.atendente)}.</small>
     <button class="confirma-reagendar" data-acao="agendar"></button>
   </div>`;
   textoDoMarcar();
