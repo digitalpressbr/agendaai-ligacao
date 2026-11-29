@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e0e0f">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Agenda · Samuel Cabeleireiro</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&family=Montserrat:wght@400;500;600;700&family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --preto: #0e0e0f;
+    --preto-2: #161617;
+    --preto-3: #1f1f21;
+    --linha: #2a2a2d;
+    --vermelho: #c8131a;
+    --vermelho-escuro: #7d0d11;
+    --vermelho-brilho: #ff2a31;
+    --prata: #c9cacc;
+    --prata-escura: #8d8f93;
+    --branco: #f3f3f2;
+    --verde-wpp: #25d366;
+    --raio: 14px;
+    --display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+    --texto: "Montserrat", system-ui, sans-serif;
+    --script: "Great Vibes", cursive;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--preto); color: var(--branco); font-family: var(--texto); }
+  body {
+    min-height: 100dvh;
+    background:
+      radial-gradient(120% 60% at 100% 0%, rgba(200, 19, 26, .16), transparent 60%),
+      radial-gradient(80% 50% at 0% 100%, rgba(255, 255, 255, .04), transparent 60%),
+      var(--preto);
+  }
+  /* grão leve, como o papel do panfleto */
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .05; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  main { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 0 0 calc(40px + env(safe-area-inset-bottom)); }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+  /* ---------- topo ---------- */
+  .topo { padding: calc(14px + env(safe-area-inset-top)) 18px 6px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .topo img { height: 52px; width: auto; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+  .vivo { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 11px; color: var(--prata-escura); letter-spacing: .04em; }
+  .vivo b { display: inline-flex; align-items: center; gap: 6px; color: var(--prata); font-weight: 600; text-transform: uppercase; letter-spacing: .14em; font-size: 10px; }
+  .vivo b::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--vermelho-brilho); box-shadow: 0 0 0 0 rgba(255, 42, 49, .7); animation: pulso 2s infinite; }
+  .vivo.parado b::before { background: var(--prata-escura); animation: none; }
+  @keyframes pulso { 70% { box-shadow: 0 0 0 9px rgba(255, 42, 49, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 42, 49, 0); } }
+  .saudacao { padding: 0 18px; font-family: var(--script); font-size: 30px; color: var(--prata); line-height: 1.1; margin: 4px 0 10px; }
+
+  /* ---------- faixa vermelha com o mês ---------- */
+  .faixa {
+    position: relative; margin: 6px 0 0; padding: 12px 18px;
+    background: linear-gradient(100deg, var(--vermelho-escuro) 0%, var(--vermelho) 38%, #a90f15 70%, var(--vermelho-escuro) 100%);
+    box-shadow: 0 10px 30px -12px rgba(200, 19, 26, .6), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(0,0,0,.4);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .faixa::after { content: ""; position: absolute; left: 0; right: 0; height: 4px; bottom: -9px; background: linear-gradient(90deg, transparent 0 46%, var(--vermelho) 46% 100%); opacity: .9; }
+  .mes { font-family: var(--display); font-weight: 800; font-size: 30px; letter-spacing: .02em; text-transform: uppercase; line-height: 1; flex: 1; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .mes small { font-weight: 500; opacity: .75; font-size: 22px; margin-left: 6px; }
+  .seta { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.22); }
+  .seta:active { background: rgba(0,0,0,.4); }
+  .botao-hoje { padding: 8px 12px; border-radius: 999px; background: rgba(0,0,0,.3); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+
+  .modos { display: flex; gap: 6px; padding: 18px 18px 8px; }
+  .modos button { flex: 1; padding: 9px; border-radius: 10px; border: 1px solid var(--linha); color: var(--prata-escura); font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+  .modos button[aria-pressed="true"] { color: var(--branco); border-color: var(--prata-escura); background: linear-gradient(180deg, #2b2b2e, #1b1b1d); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+
+  /* ---------- semana ---------- */
+  .semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 6px 12px 4px; }
+  .dia { position: relative; padding: 9px 0 10px; border-radius: 12px; text-align: center; background: var(--preto-2); border: 1px solid transparent; transition: transform .15s, background .2s; }
+  .dia:active { transform: scale(.96); }
+  .dia .sem { font-size: 10px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--prata-escura); }
+  .dia .num { font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1.05; margin-top: 2px; }
+  .dia .qtd { margin: 4px auto 0; height: 4px; width: 60%; border-radius: 2px; background: var(--linha); overflow: hidden; }
+  .dia .qtd i { display: block; height: 100%; background: var(--vermelho); }
+  .dia.fechado .num { color: #4a4a4e; }
+  .dia.hoje { border-color: var(--prata-escura); }
+  .dia.hoje .sem { color: var(--prata); }
+  .dia.escolhido { background: linear-gradient(180deg, var(--vermelho), var(--vermelho-escuro)); box-shadow: 0 8px 20px -8px rgba(200,19,26,.8); }
+  .dia.escolhido .sem, .dia.escolhido .num { color: #fff; }
+  .dia.escolhido .qtd { background: rgba(0,0,0,.3); }
+  .dia.escolhido .qtd i { background: #fff; }
+  .dia .ponto-novo { position: absolute; top: 6px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--vermelho-brilho); box-shadow: 0 0 8px var(--vermelho-brilho); }
+  .dia.escolhido .ponto-novo { background: #fff; box-shadow: 0 0 8px #fff; }
+
+  /* ---------- mês ---------- */
+  .mesgrade { padding: 6px 12px 4px; }
+  .mesgrade .cab { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 10px; letter-spacing: .14em; color: var(--prata-escura); font-weight: 600; padding: 4px 0 6px; }
+  .mesgrade .grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .mesgrade .cel { aspect-ratio: 1 / 1.05; border-radius: 10px; background: var(--preto-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; position: relative; }
+  .mesgrade .cel .num { font-family: var(--display); font-size: 20px; font-weight: 700; }
+  .mesgrade .cel.fora { opacity: .28; }
+  .mesgrade .cel.fechado .num { color: #4a4a4e; }
+  .mesgrade .cel.hoje { outline: 1px solid var(--prata-escura); }
+  .mesgrade .cel.escolhido { background: linear-gradient(180deg, var(--vermelho), var(--vermelho-escuro)); }
+  .mesgrade .cel .pontos { display: flex; gap: 2px; height: 5px; }
+  .mesgrade .cel .pontos i { width: 5px; height: 5px; border-radius: 50%; background: var(--vermelho); }
+  .mesgrade .cel.escolhido .pontos i { background: #fff; }
+  .mesgrade .cel .mais { font-size: 9px; font-weight: 700; color: var(--prata); line-height: 5px; }
+
+  /* ---------- dia escolhido ---------- */
+  .titulo-dia { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 20px 18px 4px; }
+  .titulo-dia h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 26px; letter-spacing: .01em; }
+  .titulo-dia span { font-size: 12px; color: var(--prata-escura); }
+  .resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 18px 6px; }
+  .cartao-num { padding: 12px 12px 10px; border-radius: var(--raio); background: linear-gradient(160deg, #222225, #151516); border: 1px solid var(--linha); position: relative; overflow: hidden; }
+  .cartao-num::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.25), transparent); }
+  .cartao-num b { display: block; font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1; }
+  .cartao-num small { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--prata-escura); font-weight: 600; }
+  .cartao-num.dinheiro b { background: linear-gradient(180deg, #fff, #a9abaf); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  .lista { padding: 12px 18px 0; display: flex; flex-direction: column; gap: 8px; }
+  .horario {
+    display: grid; grid-template-columns: 62px 1fr auto; gap: 12px; align-items: center; text-align: left; width: 100%;
+    padding: 12px 14px 12px 12px; border-radius: var(--raio);
+    background: linear-gradient(160deg, #1d1d20, #141415); border: 1px solid var(--linha);
+    position: relative; overflow: hidden; animation: entra .35s both;
+  }
+  .horario::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--vermelho); }
+  .horario .hora { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: .95; }
+  .horario .hora small { display: block; font-family: var(--texto); font-weight: 500; font-size: 11px; color: var(--prata-escura); margin-top: 4px; }
+  .horario .quem { min-width: 0; }
+  .horario .quem strong { display: block; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .horario .quem em { display: block; font-style: normal; font-size: 12px; color: var(--prata-escura); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .horario .quem .dep { color: var(--prata); }
+  .horario .valor { text-align: right; }
+  .horario .valor b { font-family: var(--display); font-size: 20px; font-weight: 700; }
+  .horario .valor .origem { display: flex; justify-content: flex-end; margin-top: 4px; color: var(--prata-escura); }
+  .horario.passado { opacity: .55; }
+  .horario.cancelado { opacity: .5; }
+  .horario.cancelado::before { background: var(--prata-escura); }
+  .horario.cancelado .quem strong { text-decoration: line-through; text-decoration-color: var(--vermelho); }
+  .horario.novo { border-color: rgba(255, 42, 49, .55); box-shadow: 0 0 0 1px rgba(255,42,49,.2), 0 10px 28px -14px rgba(255,42,49,.9); }
+  .etiqueta { display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: .14em; padding: 3px 6px; border-radius: 5px; margin-left: 6px; vertical-align: 2px; }
+  .etiqueta.nova { background: var(--vermelho); color: #fff; }
+  .etiqueta.cancelada { border: 1px solid var(--prata-escura); color: var(--prata-escura); }
+  .livre { display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 14px; font-size: 12px; color: #6c6d71; }
+  .livre::after { content: ""; flex: 1; border-top: 1px dashed #333336; }
+  .agora { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 700; letter-spacing: .16em; color: var(--vermelho-brilho); padding: 0 2px; }
+  .agora::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--vermelho-brilho); box-shadow: 0 0 10px var(--vermelho-brilho); }
+  .agora::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--vermelho-brilho), transparent); }
+  .vazio { margin: 18px; padding: 28px 20px; text-align: center; border-radius: var(--raio); border: 1px dashed #333336; color: var(--prata-escura); font-size: 14px; }
+  .vazio b { display: block; font-family: var(--script); font-weight: 400; font-size: 30px; color: var(--prata); margin-bottom: 4px; }
+  @keyframes entra { from { opacity: 0; transform: translateY(6px); } }
+
+  /* ---------- detalhe ---------- */
+  .veu { position: fixed; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(3px); z-index: 20; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .veu.aberto { opacity: 1; pointer-events: auto; }
+  .folha { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 560px; margin: 0 auto; padding: 10px 20px calc(24px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0;
+    background: linear-gradient(180deg, #232326, #161617); border-top: 1px solid #3a3a3e; transform: translateY(105%); visibility: hidden; transition: transform .28s cubic-bezier(.2,.9,.3,1), visibility 0s .28s; }
+  .folha.aberta { transform: none; visibility: visible; transition: transform .28s cubic-bezier(.2,.9,.3,1); }
+  .folha .puxador { width: 42px; height: 4px; border-radius: 2px; background: #444; margin: 0 auto 14px; }
+  .folha h3 { margin: 0; font-size: 22px; font-weight: 700; }
+  .folha .sub { color: var(--prata-escura); font-size: 13px; margin-top: 4px; }
+  .folha dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 18px 0; font-size: 14px; }
+  .folha dt { color: var(--prata-escura); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; padding-top: 2px; }
+  .folha dd { margin: 0; }
+  .acao-wpp { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 15px; border-radius: 14px; background: var(--verde-wpp); color: #062b14; font-weight: 700; text-decoration: none; font-size: 15px; }
+
+  /* ---------- aviso de horário novo ---------- */
+  .aviso { visibility: hidden; position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); z-index: 30; transform: translate(-50%, -140%); width: min(92vw, 420px);
+    padding: 12px 14px; border-radius: 14px; background: linear-gradient(100deg, var(--vermelho-escuro), var(--vermelho)); box-shadow: 0 16px 40px -10px rgba(0,0,0,.7);
+    display: flex; gap: 12px; align-items: center; transition: transform .35s cubic-bezier(.2,.9,.3,1.2); }
+  .aviso.mostra { transform: translate(-50%, 0); visibility: visible; }
+  .aviso b { display: block; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; opacity: .85; }
+  .aviso span { font-size: 14px; font-weight: 600; }
+
+  /* ---------- entrada ---------- */
+  .entrada { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 30px 26px; gap: 22px; text-align: center; }
+  .entrada img { width: min(78vw, 360px); }
+  .entrada .faixa-fina { width: 100%; max-width: 360px; height: 6px; background: linear-gradient(90deg, transparent, var(--vermelho) 20%, var(--vermelho) 80%, transparent); }
+  .entrada p { color: var(--prata-escura); font-size: 14px; line-height: 1.5; margin: 0; max-width: 320px; }
+  .entrada input { width: 100%; max-width: 340px; padding: 15px 16px; border-radius: 12px; border: 1px solid var(--linha); background: var(--preto-2); color: var(--branco); font: inherit; font-size: 15px; text-align: center; }
+  .entrada input:focus { outline: none; border-color: var(--vermelho); }
+  .entrada button { width: 100%; max-width: 340px; padding: 15px; border-radius: 12px; background: linear-gradient(180deg, var(--vermelho), var(--vermelho-escuro)); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; font-size: 14px; }
+  .erro { color: #ff7a7f; font-size: 13px; min-height: 18px; }
+  .rodape { text-align: center; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #4c4d51; padding: 26px 0 0; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <!-- tela de entrada: só aparece sem código salvo -->
+  <section class="entrada" id="entrada" hidden>
+    <img src="logo.png" alt="Samuel Cabeleireiro">
+    <div class="faixa-fina"></div>
+    <p>Agenda do Samuel. Abra o link que chegou no seu WhatsApp ou cole o código de acesso.</p>
+    <input id="campo-codigo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Código de acesso">
+    <button id="entrar">Entrar</button>
+    <div class="erro" id="erro-entrada"></div>
+  </section>
+
+  <section id="app" hidden>
+    <header class="topo">
+      <img src="logo.png" alt="Samuel Cabeleireiro">
+      <div class="vivo" id="vivo"><b>Ao vivo</b><span id="atualizado">conectando…</span></div>
+    </header>
+    <div class="saudacao" id="saudacao">Olá, Samuel</div>
+
+    <div class="faixa">
+      <button class="seta" id="antes" aria-label="Anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="mes" id="mes">—</div>
+      <button class="botao-hoje" id="hoje">Hoje</button>
+      <button class="seta" id="depois" aria-label="Próximo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+
+    <div class="modos" role="group" aria-label="Ver por">
+      <button id="modo-semana" aria-pressed="true">Semana</button>
+      <button id="modo-mes" aria-pressed="false">Mês</button>
+    </div>
+
+    <div class="semana" id="semana"></div>
+    <div class="mesgrade" id="mesgrade" hidden>
+      <div class="cab"><span>SEG</span><span>TER</span><span>QUA</span><span>QUI</span><span>SEX</span><span>SÁB</span><span>DOM</span></div>
+      <div class="grade" id="grade"></div>
+    </div>
+
+    <div class="titulo-dia"><h2 id="titulo-dia">—</h2><span id="expediente"></span></div>
+    <div class="resumo">
+      <div class="cartao-num"><b id="n-clientes">0</b><small>clientes</small></div>
+      <div class="cartao-num dinheiro"><b id="n-valor">R$ 0</b><small>previsto</small></div>
+      <div class="cartao-num"><b id="n-proximo">—</b><small id="n-proximo-rot">próximo</small></div>
+    </div>
+    <div class="lista" id="lista"></div>
+    <div class="rodape">AgendaAí · Digital Press BR</div>
+  </section>
+</main>
+
+<div class="veu" id="veu"></div>
+<div class="folha" id="folha" role="dialog" aria-modal="true" aria-labelledby="folha-nome">
+  <div class="puxador"></div>
+  <h3 id="folha-nome"></h3>
+  <div class="sub" id="folha-sub"></div>
+  <dl id="folha-dados"></dl>
+  <a class="acao-wpp" id="folha-wpp" target="_blank" rel="noopener noreferrer">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3.9 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
+    Abrir conversa no WhatsApp
+  </a>
+</div>
+<div class="aviso" id="aviso" role="status" aria-live="polite"><div><b>Novo horário</b><span id="aviso-texto"></span></div></div>
+
+<script>
+"use strict";
+const API = "https://hadbqjgfqfokutltiqra.supabase.co/functions/v1/agendaai-dono";
+const INTERVALO_MS = 20000;
+const NOVO_POR_MS = 15 * 60000;
+const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+const DIAS_CURTOS = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const $ = (id) => document.getElementById(id);
+
+// ---------- código de acesso: vem no link (#c=...), fica só neste aparelho, sai da barra de endereço ----------
+let codigo = localStorage.getItem("dono-codigo") || "";
+const doLink = new URLSearchParams(location.hash.slice(1)).get("c");
+if (doLink) { codigo = doLink; localStorage.setItem("dono-codigo", codigo); history.replaceState(null, "", location.pathname); }
+
+// ---------- datas (sempre "AAAA-MM-DD", contas ao meio-dia UTC para não escorregar de dia) ----------
+const paraData = (s) => new Date(s + "T12:00:00Z");
+const deData = (d) => d.toISOString().slice(0, 10);
+const somar = (s, n) => { const d = paraData(s); d.setUTCDate(d.getUTCDate() + n); return deData(d); };
+const diaSemana = (s) => paraData(s).getUTCDay();
+const segundaDa = (s) => somar(s, -((diaSemana(s) + 6) % 7));
+const primeiroDoMes = (s) => s.slice(0, 8) + "01";
+const minutos = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+const horaFalada = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return m ? `${h}h${String(m).padStart(2, "0")}` : `${h}h`; };
+const reais = (v) => "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ---------- estado ----------
+let modo = localStorage.getItem("dono-modo") || "semana";
+let escolhido = null;       // dia escolhido
+let dados = null;           // última resposta
+let versao = null;
+let ultimaAtualizacao = 0;
+let carregando = false;
+const vistos = new Map(Object.entries(JSON.parse(localStorage.getItem("dono-vistos") || "{}"))); // id -> instante em que apareceu
+let primeiraCarga = !localStorage.getItem("dono-vistos");
+
+function periodo() {
+  const sem = segundaDa(escolhido);
+  const gradeIni = segundaDa(primeiroDoMes(escolhido));
+  const ini = sem < gradeIni ? sem : gradeIni;
+  const fimSem = somar(sem, 6);
+  const fimGrade = somar(gradeIni, 41);
+  return { de: ini, ate: fimSem > fimGrade ? fimSem : fimGrade };
+}
+
+async function buscar() {
+  if (carregando || !codigo) return;
+  carregando = true;
+  try {
+    const { de, ate } = periodo();
+    const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ codigo, de, ate }), cache: "no-store" });
+    if (r.status === 403) { sair("Código inválido ou trocado. Peça o link novo."); return; }
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const novo = await r.json();
+    ultimaAtualizacao = Date.now();
+    $("vivo").classList.remove("parado");
+    acharNovos(novo.horarios);
+    if (novo.versao !== versao || !dados || novo.hoje !== dados.hoje || (dados && (dados.dias[0].data !== novo.dias[0].data))) {
+      versao = novo.versao; dados = novo; desenhar();
+    } else { dados.agoraMin = novo.agoraMin; desenharLista(); }
+  } catch (e) {
+    $("vivo").classList.add("parado");
+    $("atualizado").textContent = "sem conexão, tentando…";
+  } finally { carregando = false; }
+}
+
+function acharNovos(horarios) {
+  const agora = Date.now();
+  const chegaram = [];
+  for (const h of horarios) {
+    if (vistos.has(h.id)) continue;
+    vistos.set(h.id, primeiraCarga ? 0 : agora);
+    if (!primeiraCarga && h.status === "marcado") chegaram.push(h);
+  }
+  for (const [id, t] of vistos) if (t && agora - t > 7 * 864e5) vistos.delete(id);
+  localStorage.setItem("dono-vistos", JSON.stringify(Object.fromEntries(vistos)));
+  primeiraCarga = false;
+  if (chegaram.length) {
+    const h = chegaram[0];
+    $("aviso-texto").textContent = `${h.cliente} · ${DIAS[diaSemana(h.data)]} ${h.data.slice(8)}/${h.data.slice(5, 7)} às ${horaFalada(h.inicio)}` + (chegaram.length > 1 ? ` (+${chegaram.length - 1})` : "");
+    $("aviso").classList.add("mostra");
+    navigator.vibrate?.([80, 60, 80]);
+    setTimeout(() => $("aviso").classList.remove("mostra"), 5000);
+  }
+}
+const ehNovo = (h) => { const t = vistos.get(h.id); return t && Date.now() - t < NOVO_POR_MS; };
+
+// ---------- desenho ----------
+const doDia = (data) => (dados?.horarios || []).filter((h) => h.data === data);
+const infoDia = (data) => dados?.dias.find((d) => d.data === data);
+
+function desenhar() {
+  const [a, m] = escolhido.split("-");
+  $("mes").innerHTML = `${MESES[Number(m) - 1]}<small>${a}</small>`;
+  const hora = new Date().getHours();
+  $("saudacao").textContent = (hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite") + ", " + (dados?.salao.profissional || "Samuel");
+  $("modo-semana").setAttribute("aria-pressed", modo === "semana");
+  $("modo-mes").setAttribute("aria-pressed", modo === "mes");
+  $("semana").hidden = modo !== "semana";
+  $("mesgrade").hidden = modo !== "mes";
+  modo === "semana" ? desenharSemana() : desenharMes();
+  desenharLista();
+}
+
+function marcadosNoDia(data) { return doDia(data).filter((h) => h.status === "marcado"); }
+
+function desenharSemana() {
+  const ini = segundaDa(escolhido);
+  const maior = Math.max(1, ...Array.from({ length: 7 }, (_, i) => marcadosNoDia(somar(ini, i)).length));
+  $("semana").innerHTML = Array.from({ length: 7 }, (_, i) => {
+    const d = somar(ini, i);
+    const n = marcadosNoDia(d).length;
+    const info = infoDia(d);
+    const cls = ["dia", d === dados?.hoje && "hoje", d === escolhido && "escolhido", info && !info.expediente.length && "fechado"].filter(Boolean).join(" ");
+    const novo = doDia(d).some(ehNovo);
+    return `<button class="${cls}" data-dia="${d}" aria-label="${DIAS[diaSemana(d)]} ${Number(d.slice(8))}, ${n} horários">
+      ${novo ? '<span class="ponto-novo"></span>' : ""}
+      <div class="sem">${DIAS_CURTOS[diaSemana(d)]}</div><div class="num">${Number(d.slice(8))}</div>
+      <div class="qtd"><i style="width:${Math.round((n / maior) * 100)}%"></i></div></button>`;
+  }).join("");
+}
+
+function desenharMes() {
+  const ini = segundaDa(primeiroDoMes(escolhido));
+  const mes = escolhido.slice(0, 7);
+  $("grade").innerHTML = Array.from({ length: 42 }, (_, i) => {
+    const d = somar(ini, i);
+    const n = marcadosNoDia(d).length;
+    const info = infoDia(d);
+    const cls = ["cel", d.slice(0, 7) !== mes && "fora", d === dados?.hoje && "hoje", d === escolhido && "escolhido", info && !info.expediente.length && "fechado"].filter(Boolean).join(" ");
+    const pontos = n > 3 ? '<i></i><i></i><i></i><span class="mais">+</span>' : "<i></i>".repeat(n);
+    return `<button class="${cls}" data-dia="${d}" aria-label="${Number(d.slice(8))}, ${n} horários"><span class="num">${Number(d.slice(8))}</span><span class="pontos">${pontos}</span></button>`;
+  }).join("");
+}
+
+const ICONES = {
+  whatsapp: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-label="WhatsApp"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></svg>',
+  ligacao: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Ligação"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+  app: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="App"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>',
+};
+const NOMES_ORIGEM = { whatsapp: "WhatsApp, com a Sol", ligacao: "Ligação, com a Sol", app: "Pelo app" };
+
+function desenharLista() {
+  if (!dados) return;
+  const d = escolhido;
+  const info = infoDia(d);
+  const titulo = `${DIAS[diaSemana(d)]}, ${Number(d.slice(8))} de ${MESES[Number(d.slice(5, 7)) - 1]}`;
+  $("titulo-dia").textContent = titulo.charAt(0).toUpperCase() + titulo.slice(1);
+  $("expediente").textContent = info?.expediente.length ? info.expediente.map(([a, b]) => `${horaFalada(a)}–${horaFalada(b)}`).join(" · ") : info?.folga ? "folga" : "fechado";
+
+  const todos = doDia(d);
+  const marcados = todos.filter((h) => h.status === "marcado");
+  const ehHoje = d === dados.hoje;
+  const passou = (h) => d < dados.hoje || (ehHoje && minutos(h.fim) <= dados.agoraMin);
+  $("n-clientes").textContent = marcados.length;
+  $("n-valor").textContent = reais(marcados.reduce((s, h) => s + h.preco, 0));
+  const prox = ehHoje ? marcados.find((h) => minutos(h.inicio) >= dados.agoraMin) : d > dados.hoje ? marcados[0] : null;
+  $("n-proximo").textContent = prox ? horaFalada(prox.inicio) : "—";
+  $("n-proximo-rot").textContent = ehHoje || d > dados.hoje ? "próximo" : "encerrado";
+
+  if (!todos.length) {
+    $("lista").innerHTML = info?.expediente.length
+      ? `<div class="vazio"><b>Dia livre</b>Nenhum horário marcado ainda. A ${esc(dados.salao.atendente)} avisa aqui assim que alguém marcar.</div>`
+      : `<div class="vazio"><b>${info?.folga ? "Folga" : "Fechado"}</b>Sem atendimento neste dia.</div>`;
+    return;
+  }
+
+  const partes = [];
+  let cursor = info?.expediente[0] ? minutos(info.expediente[0][0]) : null;
+  let agoraPosto = !ehHoje;
+  const fimExp = info?.expediente.length ? minutos(info.expediente[info.expediente.length - 1][1]) : null;
+  const linhaAgora = () => `<div class="agora">AGORA · ${horaFalada(String(Math.floor(dados.agoraMin / 60)).padStart(2, "0") + ":" + String(dados.agoraMin % 60).padStart(2, "0"))}</div>`;
+  for (const h of todos) {
+    const ini = minutos(h.inicio);
+    if (!agoraPosto && ini >= dados.agoraMin) { partes.push(linhaAgora()); agoraPosto = true; }
+    if (h.status === "marcado" && cursor !== null && ini - cursor >= dados.salao.gradeMin && !(d < dados.hoje)) {
+      partes.push(`<div class="livre">livre ${horaFalada(paraHHMM(cursor))} às ${horaFalada(h.inicio)}</div>`);
+    }
+    if (h.status === "marcado") cursor = Math.max(cursor ?? 0, minutos(h.fim));
+    const cls = ["horario", h.status === "cancelado" && "cancelado", passou(h) && "passado", ehNovo(h) && "novo"].filter(Boolean).join(" ");
+    const sub = h.responsavel ? `<span class="dep">dependente de ${esc(h.responsavel)}</span> · ${esc(h.servico)}` : esc(h.servico);
+    partes.push(`<button class="${cls}" data-id="${esc(h.id)}">
+      <div class="hora">${h.inicio}<small>até ${h.fim}</small></div>
+      <div class="quem"><strong>${esc(h.cliente)}${ehNovo(h) ? '<span class="etiqueta nova">NOVO</span>' : ""}${h.status === "cancelado" ? '<span class="etiqueta cancelada">CANCELADO</span>' : ""}</strong><em>${sub}</em></div>
+      <div class="valor"><b>${reais(h.preco)}</b><div class="origem">${ICONES[h.origem] || ""}</div></div></button>`);
+  }
+  if (cursor !== null && fimExp !== null && fimExp - cursor >= dados.salao.gradeMin && d >= dados.hoje) {
+    partes.push(`<div class="livre">livre ${horaFalada(paraHHMM(cursor))} às ${horaFalada(paraHHMM(fimExp))}</div>`);
+  }
+  if (!agoraPosto) partes.push(linhaAgora());
+  $("lista").innerHTML = partes.join("");
+}
+const paraHHMM = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+
+// ---------- detalhe ----------
+function abrir(id) {
+  const h = dados.horarios.find((x) => x.id === id);
+  if (!h) return;
+  vistos.set(h.id, 0);
+  localStorage.setItem("dono-vistos", JSON.stringify(Object.fromEntries(vistos)));
+  $("folha-nome").textContent = h.cliente;
+  $("folha-sub").textContent = `${DIAS[diaSemana(h.data)]}, ${h.data.slice(8)}/${h.data.slice(5, 7)} · ${horaFalada(h.inicio)} às ${horaFalada(h.fim)}`;
+  const linhas = [
+    ["Serviço", esc(h.servico)],
+    ["Valor", reais(h.preco)],
+    h.responsavel && ["Marcado por", esc(h.responsavel) + " (responsável)"],
+    h.telefone && ["Telefone", esc(h.telefone)],
+    ["Como marcou", NOMES_ORIGEM[h.origem] || h.origem],
+    ["Situação", h.status === "cancelado" ? "Cancelado" : "Marcado"],
+    h.clienteNovo && ["Cadastro", "Cliente novo, cadastrado pela " + esc(dados.salao.atendente)],
+  ].filter(Boolean);
+  $("folha-dados").innerHTML = linhas.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("");
+  const wpp = $("folha-wpp");
+  wpp.hidden = !h.whatsapp;
+  if (h.whatsapp) wpp.href = "https://wa.me/" + h.whatsapp;
+  $("veu").classList.add("aberto"); $("folha").classList.add("aberta");
+  desenhar();
+}
+function fechar() { $("veu").classList.remove("aberto"); $("folha").classList.remove("aberta"); }
+
+// ---------- navegação ----------
+function escolher(d) {
+  escolhido = d;
+  const { de, ate } = periodo();
+  const mudouPeriodo = !dados || dados.dias[0].data > de || dados.dias[dados.dias.length - 1].data < ate;
+  if (mudouPeriodo) { versao = null; buscar(); }
+  desenhar();
+}
+function mover(n) {
+  if (modo === "semana") return escolher(somar(escolhido, 7 * n));
+  const [a, m] = escolhido.split("-").map(Number);
+  const alvo = new Date(Date.UTC(a, m - 1 + n, 1, 12));
+  escolher(deData(alvo));
+}
+document.addEventListener("click", (e) => {
+  const dia = e.target.closest("[data-dia]");
+  if (dia) return escolher(dia.dataset.dia);
+  const hr = e.target.closest("[data-id]");
+  if (hr) return abrir(hr.dataset.id);
+});
+$("veu").onclick = fechar;
+$("antes").onclick = () => mover(-1);
+$("depois").onclick = () => mover(1);
+$("hoje").onclick = () => escolher(dados?.hoje || deData(new Date()));
+$("modo-semana").onclick = () => { modo = "semana"; localStorage.setItem("dono-modo", modo); desenhar(); };
+$("modo-mes").onclick = () => { modo = "mes"; localStorage.setItem("dono-modo", modo); desenhar(); };
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") fechar(); });
+
+// ---------- entrada e ciclo ao vivo ----------
+function sair(msg) {
+  localStorage.removeItem("dono-codigo"); codigo = "";
+  $("app").hidden = true; $("entrada").hidden = false; $("erro-entrada").textContent = msg || "";
+}
+$("entrar").onclick = () => {
+  const c = $("campo-codigo").value.trim().replace(/^.*#c=/, "");
+  if (!c) return;
+  codigo = c; localStorage.setItem("dono-codigo", c); iniciar();
+};
+function iniciar() {
+  $("entrada").hidden = true; $("app").hidden = false;
+  const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+  escolhido = escolhido || hoje;
+  buscar();
+}
+setInterval(() => { if (!document.hidden) buscar(); }, INTERVALO_MS);
+setInterval(() => {
+  if (!ultimaAtualizacao) return;
+  const s = Math.round((Date.now() - ultimaAtualizacao) / 1000);
+  if (!$("vivo").classList.contains("parado")) $("atualizado").textContent = s < 5 ? "atualizado agora" : `atualizado há ${s} s`;
+}, 1000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) buscar(); });
+codigo ? iniciar() : sair();
+</script>
+</body>
+</html>
