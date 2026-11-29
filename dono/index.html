@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Agenda · Samuel Cabeleireiro</title>
+<script>(function(){var t=localStorage.getItem("dono-tema")==="claro"?"claro":"escuro";document.documentElement.dataset.tema=t;})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-192.png">
@@ -28,6 +29,16 @@
     --prata-escura: #8d8f93;
     --branco: #f3f3f2;
     --verde-wpp: #25d366;
+    --sup: #1c1c1f;
+    --borda: #333336;
+    --borda-2: #3a3a3e;
+    --grade: #222224;
+    --card-a: #232326;
+    --card-b: #161617;
+    --apagado: #55565a;
+    --fraco: #6c6d71;
+    --vermelho-texto: #ff8a8f;
+    color-scheme: dark;
     --raio: 14px;
     --display: "Big Shoulders Display", "Arial Narrow", sans-serif;
     --texto: "Montserrat", system-ui, sans-serif;
@@ -76,7 +87,7 @@
 
   .modos { display: flex; gap: 6px; padding: 18px 18px 8px; }
   .modos button { flex: 1; padding: 9px; border-radius: 10px; border: 1px solid var(--linha); color: var(--prata-escura); font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
-  .modos button[aria-pressed="true"] { color: var(--branco); border-color: var(--prata-escura); background: linear-gradient(180deg, #2b2b2e, #1b1b1d); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+  .modos button[aria-pressed="true"] { color: var(--branco); border-color: var(--prata-escura); background: linear-gradient(180deg, var(--card-a), var(--card-b)); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
 
   /* ---------- semana ---------- */
   .semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 6px 12px 4px; }
@@ -86,7 +97,7 @@
   .dia .num { font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1.05; margin-top: 2px; }
   .dia .qtd { margin: 4px auto 0; height: 4px; width: 60%; border-radius: 2px; background: var(--linha); overflow: hidden; }
   .dia .qtd i { display: block; height: 100%; background: var(--vermelho); }
-  .dia.fechado .num { color: #4a4a4e; }
+  .dia.fechado .num { color: var(--apagado); }
   .dia.hoje { border-color: var(--prata-escura); }
   .dia.hoje .sem { color: var(--prata); }
   .dia.escolhido { background: linear-gradient(180deg, var(--vermelho), var(--vermelho-escuro)); box-shadow: 0 8px 20px -8px rgba(200,19,26,.8); }
@@ -103,7 +114,7 @@
   .mesgrade .cel { aspect-ratio: 1 / 1.05; border-radius: 10px; background: var(--preto-2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; position: relative; }
   .mesgrade .cel .num { font-family: var(--display); font-size: 20px; font-weight: 700; }
   .mesgrade .cel.fora { opacity: .28; }
-  .mesgrade .cel.fechado .num { color: #4a4a4e; }
+  .mesgrade .cel.fechado .num { color: var(--apagado); }
   .mesgrade .cel.hoje { outline: 1px solid var(--prata-escura); }
   .mesgrade .cel.escolhido { background: linear-gradient(180deg, var(--vermelho), var(--vermelho-escuro)); }
   .mesgrade .cel .pontos { display: flex; gap: 2px; height: 5px; }
@@ -116,7 +127,7 @@
   .titulo-dia h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 26px; letter-spacing: .01em; }
   .titulo-dia span { font-size: 12px; color: var(--prata-escura); }
   .resumo { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 18px 6px; }
-  .cartao-num { padding: 12px 12px 10px; border-radius: var(--raio); background: linear-gradient(160deg, #222225, #151516); border: 1px solid var(--linha); position: relative; overflow: hidden; }
+  .cartao-num { padding: 12px 12px 10px; border-radius: var(--raio); background: linear-gradient(160deg, var(--card-a), var(--card-b)); border: 1px solid var(--linha); position: relative; overflow: hidden; }
   .cartao-num::before { content: ""; position: absolute; inset: 0 0 auto; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.25), transparent); }
   .cartao-num b { display: block; font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1; }
   .cartao-num small { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--prata-escura); font-weight: 600; }
@@ -126,7 +137,7 @@
   .horario {
     display: grid; grid-template-columns: 62px 1fr auto; gap: 12px; align-items: center; text-align: left; width: 100%;
     padding: 12px 14px 12px 12px; border-radius: var(--raio);
-    background: linear-gradient(160deg, #1d1d20, #141415); border: 1px solid var(--linha);
+    background: linear-gradient(160deg, var(--card-a), var(--card-b)); border: 1px solid var(--linha);
     position: relative; overflow: hidden; animation: entra .35s both;
   }
   .horario::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--vermelho); }
@@ -147,12 +158,12 @@
   .etiqueta { display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: .14em; padding: 3px 6px; border-radius: 5px; margin-left: 6px; vertical-align: 2px; }
   .etiqueta.nova { background: var(--vermelho); color: #fff; }
   .etiqueta.cancelada { border: 1px solid var(--prata-escura); color: var(--prata-escura); }
-  .livre { display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 14px; font-size: 12px; color: #6c6d71; }
-  .livre::after { content: ""; flex: 1; border-top: 1px dashed #333336; }
+  .livre { display: flex; align-items: center; gap: 10px; padding: 4px 4px 4px 14px; font-size: 12px; color: var(--fraco); }
+  .livre::after { content: ""; flex: 1; border-top: 1px dashed var(--borda); }
   .agora { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 700; letter-spacing: .16em; color: var(--vermelho-brilho); padding: 0 2px; }
   .agora::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--vermelho-brilho); box-shadow: 0 0 10px var(--vermelho-brilho); }
   .agora::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--vermelho-brilho), transparent); }
-  .vazio { margin: 18px; padding: 28px 20px; text-align: center; border-radius: var(--raio); border: 1px dashed #333336; color: var(--prata-escura); font-size: 14px; }
+  .vazio { margin: 18px; padding: 28px 20px; text-align: center; border-radius: var(--raio); border: 1px dashed var(--borda); color: var(--prata-escura); font-size: 14px; }
   .vazio b { display: block; font-family: var(--script); font-weight: 400; font-size: 30px; color: var(--prata); margin-bottom: 4px; }
   @keyframes entra { from { opacity: 0; transform: translateY(6px); } }
 
@@ -160,9 +171,9 @@
   .veu { position: fixed; inset: 0; background: rgba(0,0,0,.6); backdrop-filter: blur(3px); z-index: 20; opacity: 0; pointer-events: none; transition: opacity .2s; }
   .veu.aberto { opacity: 1; pointer-events: auto; }
   .folha { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 560px; margin: 0 auto; padding: 10px 20px calc(24px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0;
-    background: linear-gradient(180deg, #232326, #161617); border-top: 1px solid #3a3a3e; transform: translateY(105%); visibility: hidden; transition: transform .28s cubic-bezier(.2,.9,.3,1), visibility 0s .28s; }
+    background: linear-gradient(180deg, var(--card-a), var(--card-b)); border-top: 1px solid var(--borda-2); transform: translateY(105%); visibility: hidden; transition: transform .28s cubic-bezier(.2,.9,.3,1), visibility 0s .28s; }
   .folha.aberta { transform: none; visibility: visible; transition: transform .28s cubic-bezier(.2,.9,.3,1); }
-  .folha .puxador { width: 42px; height: 4px; border-radius: 2px; background: #444; margin: 0 auto 14px; }
+  .folha .puxador { width: 42px; height: 4px; border-radius: 2px; background: var(--borda-2); margin: 0 auto 14px; }
   .folha h3 { margin: 0; font-size: 22px; font-weight: 700; }
   .folha .sub { color: var(--prata-escura); font-size: 13px; margin-top: 4px; }
   .folha dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 18px 0; font-size: 14px; }
@@ -179,18 +190,18 @@
   .aviso span { font-size: 14px; font-weight: 600; }
 
   /* ---------- entrada ---------- */
-  .entrada { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 30px 26px; gap: 22px; text-align: center; }
+  .entrada { position: relative; min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 30px 26px; gap: 22px; text-align: center; }
   .entrada img { width: min(78vw, 360px); }
   .entrada .faixa-fina { width: 100%; max-width: 360px; height: 6px; background: linear-gradient(90deg, transparent, var(--vermelho) 20%, var(--vermelho) 80%, transparent); }
   .entrada p { color: var(--prata-escura); font-size: 14px; line-height: 1.5; margin: 0; max-width: 320px; }
   .entrada input { width: 100%; max-width: 340px; padding: 15px 16px; border-radius: 12px; border: 1px solid var(--linha); background: var(--preto-2); color: var(--branco); font: inherit; font-size: 15px; text-align: center; }
   .entrada input:focus { outline: none; border-color: var(--vermelho); }
   .entrada button { width: 100%; max-width: 340px; padding: 15px; border-radius: 12px; background: linear-gradient(180deg, var(--vermelho), var(--vermelho-escuro)); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; font-size: 14px; }
-  .erro { color: #ff7a7f; font-size: 13px; min-height: 18px; }
-  .rodape { text-align: center; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #4c4d51; padding: 26px 0 0; }
+  .erro { color: var(--vermelho-texto); font-size: 13px; min-height: 18px; }
+  .rodape { text-align: center; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--apagado); padding: 26px 0 0; }
   .ver-dia { margin: 12px 18px 0; width: calc(100% - 36px); padding: 13px; border-radius: 12px; border: 1px solid var(--vermelho); color: var(--branco);
     font-weight: 700; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; background: linear-gradient(180deg, rgba(200,19,26,.18), rgba(200,19,26,.04)); }
-  .espera { margin: 10px 18px 0; padding: 10px 12px; border-radius: 12px; background: var(--preto-2); border: 1px dashed #3a3a3e; font-size: 12px; color: var(--prata); line-height: 1.5; }
+  .espera { margin: 10px 18px 0; padding: 10px 12px; border-radius: 12px; background: var(--preto-2); border: 1px dashed var(--borda-2); font-size: 12px; color: var(--prata); line-height: 1.5; }
   .espera b { color: var(--branco); }
   .horario.finalizado { opacity: .7; }
   .horario.finalizado::before { background: #2fbf71; }
@@ -205,13 +216,13 @@
   .tela-dia .cab-dia h2 { flex: 1; margin: 0; font-family: var(--display); font-weight: 800; font-size: 23px; text-transform: uppercase; letter-spacing: .02em; line-height: 1; }
   .tela-dia .cab-dia small { display: block; font-family: var(--texto); font-weight: 500; font-size: 11px; opacity: .85; text-transform: none; letter-spacing: 0; margin-top: 3px; }
   .grade-dia { display: grid; grid-template-columns: 58px 1fr; grid-auto-rows: 54px; padding: 10px 14px 0 6px; position: relative; }
-  .grade-dia .rot { grid-column: 1; font-family: var(--display); font-weight: 700; font-size: 17px; color: var(--prata-escura); text-align: right; padding: 4px 10px 0 0; border-top: 1px solid #222224; }
-  .grade-dia .rot.meia { font-size: 14px; color: #5b5c60; }
-  .grade-dia .vaga { grid-column: 2; border-top: 1px solid #222224; display: flex; align-items: center; padding-left: 12px; font-size: 12px; color: #55565a; letter-spacing: .06em; }
-  .grade-dia .intervalo { grid-column: 2; border-top: 1px solid #222224; display: flex; align-items: center; padding-left: 12px; font-size: 11px; color: #6b6c70; letter-spacing: .14em; text-transform: uppercase;
+  .grade-dia .rot { grid-column: 1; font-family: var(--display); font-weight: 700; font-size: 17px; color: var(--prata-escura); text-align: right; padding: 4px 10px 0 0; border-top: 1px solid var(--grade); }
+  .grade-dia .rot.meia { font-size: 14px; color: var(--apagado); }
+  .grade-dia .vaga { grid-column: 2; border-top: 1px solid var(--grade); display: flex; align-items: center; padding-left: 12px; font-size: 12px; color: var(--apagado); letter-spacing: .06em; }
+  .grade-dia .intervalo { grid-column: 2; border-top: 1px solid var(--grade); display: flex; align-items: center; padding-left: 12px; font-size: 11px; color: var(--fraco); letter-spacing: .14em; text-transform: uppercase;
     background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(255,255,255,.025) 8px 16px); }
   .grade-dia .bloco { grid-column: 2; margin: 3px 0 3px 4px; border-radius: 12px; padding: 6px 12px; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; position: relative; overflow: hidden;
-    background: linear-gradient(160deg, #26262a, #18181a); border: 1px solid #303034; z-index: 1; min-width: 0; }
+    background: linear-gradient(160deg, var(--card-a), var(--card-b)); border: 1px solid var(--borda); z-index: 1; min-width: 0; }
   .grade-dia .bloco::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--vermelho); }
   .grade-dia .bloco strong { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .grade-dia .bloco em { font-style: normal; font-size: 12px; color: var(--prata-escura); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -225,9 +236,9 @@
 
   /* ---------- ações ---------- */
   .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-  .acoes button { padding: 14px 10px; border-radius: 12px; font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; border: 1px solid #3a3a3e; background: #1c1c1f; }
+  .acoes button { padding: 14px 10px; border-radius: 12px; font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--borda-2); background: var(--sup); }
   .acoes .finalizar { grid-column: 1 / -1; background: linear-gradient(180deg, #2fbf71, #1d8a50); border: 0; color: #04140b; }
-  .acoes .cancelar { color: #ff8a8f; border-color: rgba(255,42,49,.45); }
+  .acoes .cancelar { color: var(--vermelho-texto); border-color: rgba(255,42,49,.45); }
   .acoes button.confirmar { background: var(--vermelho); color: #fff; border-color: var(--vermelho); }
   .acoes .finalizar.confirmar { background: #8ff0bb; color: #04140b; }
   .acoes button:disabled { opacity: .5; }
@@ -235,7 +246,7 @@
   .reagendar h4 { margin: 4px 0 8px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--prata-escura); }
   .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
   .chips.quebra { flex-wrap: wrap; }
-  .chips button { flex: none; padding: 9px 11px; border-radius: 10px; background: #1c1c1f; border: 1px solid #333336; font-size: 13px; font-weight: 600; }
+  .chips button { flex: none; padding: 9px 11px; border-radius: 10px; background: var(--sup); border: 1px solid var(--borda); font-size: 13px; font-weight: 600; }
   .chips button small { display: block; font-size: 10px; color: var(--prata-escura); font-weight: 600; letter-spacing: .08em; }
   .chips button[aria-pressed="true"] { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
   .chips button[aria-pressed="true"] small { color: #fff; }
@@ -245,20 +256,54 @@
   .folha { max-height: 88dvh; overflow-y: auto; }
   .estado-final { padding: 12px; border-radius: 12px; background: #13261b; color: #8ff0bb; font-size: 13px; font-weight: 600; margin-bottom: 10px; text-align: center; }
   .estado-final.cancelado { background: #2a1416; color: #ff9a9e; }
-  .grade-dia .vaga.toque { width: 100%; text-align: left; color: #6d6e72; }
+  .grade-dia .vaga.toque { width: 100%; text-align: left; color: var(--fraco); }
   .grade-dia .vaga.toque::after { content: "+ agendar"; margin-left: auto; padding-right: 12px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--vermelho-brilho); opacity: .85; }
   .grade-dia .vaga.toque:active { background: rgba(200,19,26,.14); }
   .marcar label { display: block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--prata-escura); font-weight: 600; margin: 16px 0 6px; }
-  .marcar input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid #333336; background: #1c1c1f; color: var(--branco); font: inherit; font-size: 16px; }
+  .marcar input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--borda); background: var(--sup); color: var(--branco); font: inherit; font-size: 16px; }
   .marcar input:focus { outline: none; border-color: var(--vermelho); }
   .marcar .servicos { display: grid; gap: 8px; }
-  .marcar .servicos button { display: flex; align-items: center; justify-content: space-between; padding: 14px; border-radius: 12px; border: 1px solid #333336; background: #1c1c1f; font-size: 15px; font-weight: 700; text-align: left; }
+  .marcar .servicos button { display: flex; align-items: center; justify-content: space-between; padding: 14px; border-radius: 12px; border: 1px solid var(--borda); background: var(--sup); font-size: 15px; font-weight: 700; text-align: left; }
   .marcar .servicos button small { font-size: 12px; font-weight: 600; color: var(--prata-escura); }
   .marcar .servicos button[aria-pressed="true"] { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
   .marcar .servicos button[aria-pressed="true"] small { color: #fff; }
   .marcar .servicos button:disabled { opacity: .35; }
-  .marcar .dica { display: block; font-size: 12px; color: #6d6e72; margin-top: 6px; }
+  .marcar .dica { display: block; font-size: 12px; color: var(--fraco); margin-top: 6px; }
   .marcar .confirma-reagendar { margin-top: 18px; }
+  /* ---------- tema claro (o Samuel escolhe no botão do topo) ---------- */
+  [data-tema="claro"] {
+    --preto: #f3f1ed; --preto-2: #ffffff; --preto-3: #ebe9e4; --linha: #dddbd6;
+    --prata: #44464b; --prata-escura: #73757a; --branco: #17171a;
+    --sup: #ffffff; --borda: #d8d6d1; --borda-2: #cbc9c4; --grade: #e3e1dc;
+    --card-a: #ffffff; --card-b: #f8f7f4; --apagado: #a6a7ab; --fraco: #8a8b90;
+    --vermelho-brilho: #e3161e; --vermelho-texto: #b3141b;
+    color-scheme: light;
+  }
+  [data-tema="claro"] body::before { opacity: .03; }
+  [data-tema="claro"] .topo img { filter: none; }
+  [data-tema="claro"] .cartao-num.dinheiro b { background: linear-gradient(180deg, #17171a, #5b5c61); -webkit-background-clip: text; background-clip: text; }
+  [data-tema="claro"] .cartao-num::before { display: none; }
+  [data-tema="claro"] .horario, [data-tema="claro"] .cartao-num, [data-tema="claro"] .dia, [data-tema="claro"] .grade-dia .bloco, [data-tema="claro"] .mesgrade .cel { box-shadow: 0 1px 3px rgba(20,20,22,.07); }
+  [data-tema="claro"] .grade-dia .intervalo { background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(0,0,0,.035) 8px 16px); }
+  [data-tema="claro"] .estado-final { background: #e2f4ea; color: #16703e; }
+  [data-tema="claro"] .estado-final.cancelado { background: #fbe4e5; color: #a3121a; }
+  [data-tema="claro"] .etiqueta.finalizada { background: #dff2e6; color: #16703e; }
+  [data-tema="claro"] .veu { background: rgba(20,20,22,.35); }
+  .faixa, .cab-dia, .aviso, .confirma-reagendar, .entrada button, .mesgrade .cel.escolhido { color: #fff; }
+  .logo-claro { display: none; }
+  [data-tema="claro"] .logo-claro { display: block; }
+  [data-tema="claro"] .logo-escuro { display: none; }
+
+  /* botão do tema e sair */
+  .lado { display: flex; align-items: center; gap: 12px; }
+  .tema { display: flex; align-items: center; gap: 6px; padding: 7px 11px 7px 9px; border-radius: 999px; border: 1px solid var(--linha); background: var(--preto-2);
+    font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--prata); }
+  .tema svg { flex: none; }
+  .sair { display: block; margin: 18px auto 0; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--linha); color: var(--prata-escura); font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+  .entrada form { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; }
+  .entrada form input, .entrada form button { max-width: none; }
+  .entrada .tema { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px; width: auto; max-width: none; padding: 7px 11px 7px 9px; border-radius: 999px;
+    background: var(--preto-2); color: var(--prata); font-size: 11px; letter-spacing: .1em; }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
@@ -267,18 +312,28 @@
 <main>
   <!-- tela de entrada: só aparece sem código salvo -->
   <section class="entrada" id="entrada" hidden>
-    <img src="logo.png" alt="Samuel Cabeleireiro">
+    <button class="tema" data-tema-botao type="button" aria-label="Mudar o tema"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"></svg><span></span></button>
+    <img class="logo-escuro" src="logo.png" alt="Samuel Cabeleireiro">
+    <img class="logo-claro" src="logo-escura.png" alt="Samuel Cabeleireiro">
     <div class="faixa-fina"></div>
-    <p>Agenda do Samuel. Abra o link que chegou no seu WhatsApp ou cole o código de acesso.</p>
-    <input id="campo-codigo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Código de acesso">
-    <button id="entrar">Entrar</button>
+    <p id="entrada-texto">Agenda do Samuel. Entre com a sua senha.</p>
+    <form id="form-entrada">
+      <input type="text" name="username" value="samuel" autocomplete="username" hidden>
+      <input id="campo-senha" type="password" autocomplete="current-password" placeholder="Senha" required>
+      <input id="campo-senha2" type="password" autocomplete="new-password" placeholder="Repita a senha" hidden>
+      <button id="entrar" type="submit">Entrar</button>
+    </form>
     <div class="erro" id="erro-entrada"></div>
   </section>
 
   <section id="app" hidden>
     <header class="topo">
-      <img src="logo.png" alt="Samuel Cabeleireiro">
-      <div class="vivo" id="vivo"><b>Ao vivo</b><span id="atualizado">conectando…</span></div>
+      <img class="logo-escuro" src="logo.png" alt="Samuel Cabeleireiro">
+      <img class="logo-claro" src="logo-escura.png" alt="Samuel Cabeleireiro">
+      <div class="lado">
+        <div class="vivo" id="vivo"><b>Ao vivo</b><span id="atualizado">conectando…</span></div>
+        <button class="tema" data-tema-botao type="button" aria-label="Mudar o tema"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"></svg><span></span></button>
+      </div>
     </header>
     <div class="saudacao" id="saudacao">Olá, Samuel</div>
 
@@ -309,6 +364,7 @@
     <button class="ver-dia" id="ver-dia">Ver o dia inteiro</button>
     <div id="esperas"></div>
     <div class="lista" id="lista"></div>
+    <button class="sair" id="sair" type="button">Sair do app</button>
     <div class="rodape">AgendaAí · Digital Press BR</div>
   </section>
 </main>
@@ -347,10 +403,33 @@ const DIAS_CURTOS = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const $ = (id) => document.getElementById(id);
 
-// ---------- código de acesso: vem no link (#c=...), fica só neste aparelho, sai da barra de endereço ----------
+// ---------- acesso por senha ----------
+// O aparelho guarda só a sessão que o servidor devolve depois da senha certa (vale 180 dias).
+// O código do link (#c=...) só serve para criar a primeira senha; depois disso sai do aparelho.
+let sessao = localStorage.getItem("dono-sessao") || "";
 let codigo = localStorage.getItem("dono-codigo") || "";
 const doLink = new URLSearchParams(location.hash.slice(1)).get("c");
 if (doLink) { codigo = doLink; localStorage.setItem("dono-codigo", codigo); history.replaceState(null, "", location.pathname); }
+const postar = (corpo) => fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo), cache: "no-store" });
+
+// ---------- tema claro / escuro ----------
+const ICONES_TEMA = {
+  escuro: '<path d="M21 13.2A8.5 8.5 0 1 1 10.8 3a6.6 6.6 0 0 0 10.2 10.2z"/>',
+  claro: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>',
+};
+function aplicarTema(t) {
+  document.documentElement.dataset.tema = t;
+  localStorage.setItem("dono-tema", t);
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", t === "claro" ? "#f3f1ed" : "#0e0e0f");
+  // o botão mostra o tema em uso; tocar troca para o outro
+  document.querySelectorAll("[data-tema-botao]").forEach((b) => {
+    b.querySelector("svg").innerHTML = ICONES_TEMA[t];
+    b.querySelector("span").textContent = t === "claro" ? "Claro" : "Escuro";
+    b.setAttribute("aria-label", t === "claro" ? "Modo claro ligado. Tocar para o modo escuro" : "Modo escuro ligado. Tocar para o modo claro");
+  });
+}
+document.querySelectorAll("[data-tema-botao]").forEach((b) => (b.onclick = () => aplicarTema(document.documentElement.dataset.tema === "claro" ? "escuro" : "claro")));
+aplicarTema(document.documentElement.dataset.tema === "claro" ? "claro" : "escuro");
 
 // ---------- datas (sempre "AAAA-MM-DD", contas ao meio-dia UTC para não escorregar de dia) ----------
 const paraData = (s) => new Date(s + "T12:00:00Z");
@@ -384,12 +463,12 @@ function periodo() {
 }
 
 async function buscar() {
-  if (carregando || !codigo) return;
+  if (carregando || !sessao) return;
   carregando = true;
   try {
     const { de, ate } = periodo();
-    const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ codigo, de, ate }), cache: "no-store" });
-    if (r.status === 403) { sair("Código inválido ou trocado. Peça o link novo."); return; }
+    const r = await postar({ sessao, de, ate });
+    if (r.status === 401 || r.status === 403) { sair("Entre de novo com a senha."); return; }
     if (!r.ok) throw new Error("HTTP " + r.status);
     const novo = await r.json();
     ultimaAtualizacao = Date.now();
@@ -602,8 +681,8 @@ function desenharAcoes(h) {
 }
 
 async function chamar(corpo) {
-  const r = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ codigo, ...corpo }), cache: "no-store" });
-  if (r.status === 403) { sair("Código inválido ou trocado. Peça o link novo."); throw new Error("sem acesso"); }
+  const r = await postar({ sessao, ...corpo });
+  if (r.status === 401 || r.status === 403) { sair("Entre de novo com a senha."); throw new Error("sem acesso"); }
   return r.json().catch(() => ({ ok: false, erro: "Resposta inválida." }));
 }
 
@@ -831,15 +910,64 @@ $("modo-mes").onclick = () => { modo = "mes"; localStorage.setItem("dono-modo", 
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if ($("folha").classList.contains("aberta")) fechar(); else fecharDia(); } });
 
 // ---------- entrada e ciclo ao vivo ----------
-function sair(msg) {
-  localStorage.removeItem("dono-codigo"); codigo = "";
-  $("app").hidden = true; $("entrada").hidden = false; $("erro-entrada").textContent = msg || "";
+let modoEntrada = "entrar"; // ou "criar" (primeira senha, só com o link de acesso)
+function telaSenha(m, msg) {
+  modoEntrada = m;
+  fechar(); fecharDia();
+  $("app").hidden = true; $("entrada").hidden = false;
+  $("entrada-texto").textContent = m === "criar"
+    ? "Primeiro acesso: crie a senha do app. Ela vai ser pedida em todo aparelho novo."
+    : "Agenda do Samuel. Entre com a sua senha.";
+  $("campo-senha").placeholder = m === "criar" ? "Nova senha (6 ou mais)" : "Senha";
+  $("campo-senha").autocomplete = m === "criar" ? "new-password" : "current-password";
+  $("campo-senha2").hidden = m !== "criar";
+  $("campo-senha2").required = m === "criar";
+  $("entrar").textContent = m === "criar" ? "Criar senha" : "Entrar";
+  $("campo-senha").value = ""; $("campo-senha2").value = "";
+  $("erro-entrada").textContent = msg || "";
 }
-$("entrar").onclick = () => {
-  const c = $("campo-codigo").value.trim().replace(/^.*#c=/, "");
-  if (!c) return;
-  codigo = c; localStorage.setItem("dono-codigo", c); iniciar();
-};
+function sair(msg) {
+  localStorage.removeItem("dono-sessao"); sessao = "";
+  dados = null; versao = null;
+  telaSenha("entrar", msg);
+}
+$("sair").onclick = () => sair("Você saiu do app.");
+$("form-entrada").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const senha = $("campo-senha").value;
+  if (modoEntrada === "criar") {
+    if (senha.trim().length < 6) { $("erro-entrada").textContent = "A senha precisa ter pelo menos 6 caracteres."; return; }
+    if (senha !== $("campo-senha2").value) { $("erro-entrada").textContent = "As duas senhas não são iguais."; return; }
+  }
+  $("entrar").disabled = true; $("erro-entrada").textContent = "";
+  try {
+    const r = await postar(modoEntrada === "criar" ? { acao: "criar-senha", codigo, senha } : { acao: "entrar", senha });
+    const j = await r.json().catch(() => ({}));
+    if (j.sessao) {
+      sessao = j.sessao; localStorage.setItem("dono-sessao", sessao);
+      localStorage.removeItem("dono-codigo"); codigo = "";
+      iniciar();
+    } else if (r.status === 409 && modoEntrada === "criar") {
+      telaSenha("entrar", j.erro);
+    } else {
+      $("erro-entrada").textContent = j.erro || "Não deu certo. Tente de novo.";
+      $("campo-senha").select();
+    }
+  } catch {
+    $("erro-entrada").textContent = "Sem conexão. Tente de novo.";
+  } finally { $("entrar").disabled = false; }
+});
+async function comecar() {
+  if (sessao) return iniciar();
+  if (codigo) {
+    try {
+      const r = await postar({ acao: "senha-estado", codigo });
+      if (r.status === 200 && !(await r.json()).temSenha) return telaSenha("criar");
+      if (r.status === 403) { localStorage.removeItem("dono-codigo"); codigo = ""; }
+    } catch {}
+  }
+  telaSenha("entrar");
+}
 function iniciar() {
   $("entrada").hidden = true; $("app").hidden = false;
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
@@ -853,7 +981,7 @@ setInterval(() => {
   if (!$("vivo").classList.contains("parado")) $("atualizado").textContent = s < 5 ? "atualizado agora" : `atualizado há ${s} s`;
 }, 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) buscar(); });
-codigo ? iniciar() : sair();
+comecar();
 </script>
 </body>
 </html>
