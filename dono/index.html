@@ -245,6 +245,20 @@
   .folha { max-height: 88dvh; overflow-y: auto; }
   .estado-final { padding: 12px; border-radius: 12px; background: #13261b; color: #8ff0bb; font-size: 13px; font-weight: 600; margin-bottom: 10px; text-align: center; }
   .estado-final.cancelado { background: #2a1416; color: #ff9a9e; }
+  .grade-dia .vaga.toque { width: 100%; text-align: left; color: #6d6e72; }
+  .grade-dia .vaga.toque::after { content: "+ agendar"; margin-left: auto; padding-right: 12px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--vermelho-brilho); opacity: .85; }
+  .grade-dia .vaga.toque:active { background: rgba(200,19,26,.14); }
+  .marcar label { display: block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--prata-escura); font-weight: 600; margin: 16px 0 6px; }
+  .marcar input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid #333336; background: #1c1c1f; color: var(--branco); font: inherit; font-size: 16px; }
+  .marcar input:focus { outline: none; border-color: var(--vermelho); }
+  .marcar .servicos { display: grid; gap: 8px; }
+  .marcar .servicos button { display: flex; align-items: center; justify-content: space-between; padding: 14px; border-radius: 12px; border: 1px solid #333336; background: #1c1c1f; font-size: 15px; font-weight: 700; text-align: left; }
+  .marcar .servicos button small { font-size: 12px; font-weight: 600; color: var(--prata-escura); }
+  .marcar .servicos button[aria-pressed="true"] { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
+  .marcar .servicos button[aria-pressed="true"] small { color: #fff; }
+  .marcar .servicos button:disabled { opacity: .35; }
+  .marcar .dica { display: block; font-size: 12px; color: #6d6e72; margin-top: 6px; }
+  .marcar .confirma-reagendar { margin-top: 18px; }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
@@ -534,6 +548,7 @@ let reag = null;       // { data, horas, hora }
 function abrir(id) {
   const h = dados.horarios.find((x) => x.id === id);
   if (!h) return;
+  marcar = null;
   if (aberto !== id) { confirmando = ""; reag = null; }
   aberto = id;
   vistos.set(h.id, 0);
@@ -645,12 +660,87 @@ $("folha-acoes").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b || b.disabled) return;
   e.stopPropagation();
+  if (marcar) {
+    if (b.dataset.servico) {
+      marcar.servicoId = b.dataset.servico;
+      document.querySelectorAll("#folha-acoes button[data-servico]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      return textoDoMarcar();
+    }
+    if (b.dataset.acao === "agendar") return confirmarMarcar();
+    return;
+  }
   const h = dados.horarios.find((x) => x.id === aberto);
   if (b.dataset.acao === "abrir-reagendar") { reag = reag ? null : { data: null, horas: null, hora: null }; confirmando = ""; return desenharAcoes(h); }
   if (b.dataset.acao) return agir(b.dataset.acao);
   if (b.dataset.reagDia) return escolherDiaReagendar(b.dataset.reagDia);
   if (b.dataset.reagHora) { reag.hora = b.dataset.reagHora; desenharAcoes(h); }
 });
+
+// ---------- agendar num horário livre (o Samuel toca no "livre" da grade) ----------
+let marcar = null; // { data, inicio, servicoId }
+
+/** O serviço cabe a partir desse horário? Corte + barba precisa dos dois horários seguidos livres. */
+function cabe(data, inicio, duracao) {
+  const info = infoDia(data);
+  if (!info?.expediente.length) return false;
+  const ini = minutos(inicio), fim = ini + duracao;
+  const faixa = info.expediente.find(([a, b]) => ini >= minutos(a) && fim <= minutos(b));
+  if (!faixa) return false;
+  return !doDia(data).some((h) => h.status === "marcado" && minutos(h.inicio) < fim && ini < minutos(h.fim));
+}
+
+function abrirMarcar(data, inicio) {
+  fechar();
+  const servicos = (dados.servicos || []).map((sv) => ({ ...sv, cabe: cabe(data, inicio, sv.duracaoMin) }));
+  marcar = { data, inicio, servicoId: (servicos.find((sv) => sv.cabe) || {}).id || null };
+  $("folha-nome").textContent = `Agendar às ${horaFalada(inicio)}`;
+  $("folha-sub").textContent = `${DIAS[diaSemana(data)]}, ${data.slice(8)}/${data.slice(5, 7)}`;
+  $("folha-dados").innerHTML = "";
+  $("folha-wpp").hidden = true;
+  $("folha-acoes").innerHTML = `<div class="marcar">
+    <label for="marcar-nome">Nome do cliente</label>
+    <input id="marcar-nome" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Ex.: João Pedro">
+    <label>Serviço</label>
+    <div class="servicos">${servicos.map((sv) => `<button data-servico="${esc(sv.id)}" aria-pressed="${sv.id === marcar.servicoId}" ${sv.cabe ? "" : "disabled"}>
+      ${esc(sv.nome)}<small>${sv.cabe ? `${sv.duracaoMin} min · ${reais(sv.preco)}` : "não cabe aqui"}</small></button>`).join("")}</div>
+    <label for="marcar-fone">WhatsApp (opcional)</label>
+    <input id="marcar-fone" inputmode="tel" autocomplete="off" maxlength="20" placeholder="(64) 9 0000-0000">
+    <small class="dica">Com o número, o cliente recebe o lembrete da ${esc(dados.salao.atendente)}.</small>
+    <button class="confirma-reagendar" data-acao="agendar"></button>
+  </div>`;
+  textoDoMarcar();
+  $("veu").classList.add("aberto"); $("folha").classList.add("aberta");
+}
+
+function textoDoMarcar() {
+  const b = document.querySelector('#folha-acoes [data-acao="agendar"]');
+  if (!b || !marcar) return;
+  const sv = (dados.servicos || []).find((x) => x.id === marcar.servicoId);
+  b.disabled = !sv;
+  b.textContent = sv ? `Agendar ${horaFalada(marcar.inicio)} às ${horaFalada(paraHHMM(minutos(marcar.inicio) + sv.duracaoMin))}` : "Nenhum serviço cabe aqui";
+}
+
+async function confirmarMarcar() {
+  if (!marcar || agindo) return;
+  const nome = $("marcar-nome").value.trim();
+  if (!nome) { $("marcar-nome").focus(); avisar("Falta o nome", "Escreva o nome do cliente."); return; }
+  agindo = true;
+  document.querySelectorAll("#folha-acoes button").forEach((b) => (b.disabled = true));
+  const pedido = { acao: "agendar", nome, telefone: $("marcar-fone").value.trim(), servicoId: marcar.servicoId, data: marcar.data, inicio: marcar.inicio };
+  try {
+    const r = await chamar(pedido);
+    if (r.ok) { fechar(); avisar("Agendado", r.resumo); navigator.vibrate?.(40); }
+    else { avisar("Não deu", r.erro || "Tente de novo."); }
+  } catch {
+    avisar("Sem conexão", "Não consegui falar com o sistema. Tente de novo.");
+  } finally {
+    agindo = false;
+    if (marcar) document.querySelectorAll("#folha-acoes button[data-servico]").forEach((b) => (b.disabled = b.querySelector("small").textContent === "não cabe aqui"));
+    textoDoMarcar();
+    versao = null;
+    await buscar();
+  }
+}
 
 // ---------- dia inteiro, de meia em meia hora ----------
 function abrirDia() { $("tela-dia").classList.add("aberta"); desenharDia(); }
@@ -691,7 +781,11 @@ function desenharDia() {
     const hh = paraHHMM(m);
     partes.push(`<div class="rot ${m % 60 ? "meia" : ""}" style="grid-row:${i}">${hh}</div>`);
     if (ocupada.has(i)) continue;
-    partes.push(dentro(m) ? `<div class="vaga" style="grid-row:${i}">livre</div>` : `<div class="intervalo" style="grid-row:${i}">intervalo</div>`);
+    if (!dentro(m)) { partes.push(`<div class="intervalo" style="grid-row:${i}">intervalo</div>`); continue; }
+    const podeMarcar = d > dados.hoje || (ehHoje && m + g > dados.agoraMin);
+    partes.push(podeMarcar
+      ? `<button class="vaga toque" data-vaga="${hh}" style="grid-row:${i}" aria-label="Agendar às ${horaFalada(hh)}">livre</button>`
+      : `<div class="vaga" style="grid-row:${i}">livre</div>`);
   }
   if (ehHoje && dados.agoraMin >= ini && dados.agoraMin < fim) {
     const pos = ((dados.agoraMin - ini) / g) * 54;
@@ -704,7 +798,7 @@ $("fechar-dia").onclick = fecharDia;
 $("dia-antes").onclick = () => { escolher(somar(escolhido, -1)); desenharDia(); };
 $("dia-depois").onclick = () => { escolher(somar(escolhido, 1)); desenharDia(); };
 
-function fechar() { $("veu").classList.remove("aberto"); $("folha").classList.remove("aberta"); aberto = null; confirmando = ""; reag = null; }
+function fechar() { $("veu").classList.remove("aberto"); $("folha").classList.remove("aberta"); aberto = null; confirmando = ""; reag = null; marcar = null; }
 
 // ---------- navegação ----------
 function escolher(d) {
@@ -725,6 +819,8 @@ document.addEventListener("click", (e) => {
   if (dia) return escolher(dia.dataset.dia);
   const hr = e.target.closest("[data-id]");
   if (hr) return abrir(hr.dataset.id);
+  const vaga = e.target.closest("[data-vaga]");
+  if (vaga) return abrirMarcar(escolhido, vaga.dataset.vaga);
 });
 $("veu").onclick = fechar;
 $("antes").onclick = () => mover(-1);
