@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Agenda · Samuel Cabeleireiro</title>
 <!-- Número da versão: carimbado pelo scripts/publicar-pagina.mjs a cada publicação (não editar à mão). -->
-<meta name="versao" content="20261130-1344">
+<meta name="versao" content="20261130-1530">
 <script>(function(){var t=localStorage.getItem("dono-tema")==="claro"?"claro":"escuro";document.documentElement.dataset.tema=t;})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon-64.png">
@@ -304,6 +304,12 @@
   .editar-cliente { margin-bottom: 8px; }
   .ajuste .editar-nome { margin-top: 10px; }
   .marcar .dica { display: block; font-size: 12px; color: var(--fraco); margin-top: 6px; }
+  /* Sugestão de cliente pelo nome (30/11/2026): tocar preenche o WhatsApp dele. */
+  .sugestoes { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .sugestoes:empty { display: none; }
+  .sugestoes button { text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--borda); background: var(--sup); color: var(--branco); font: inherit; font-size: 14px; }
+  .sugestoes button small { display: block; color: var(--prata-escura); font-size: 12px; margin-top: 2px; }
+  .confere-numero { margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--vermelho); font-size: 13px; }
   .marcar .confirma-reagendar { margin-top: 18px; }
   /* ---------- tema claro (o Samuel escolhe no botão do topo) ---------- */
   [data-tema="claro"] {
@@ -938,6 +944,7 @@ $("folha-acoes").addEventListener("click", (e) => {
       return textoDoMarcar();
     }
     if (b.dataset.acao === "ocupar") return confirmarOcupar();
+    if (b.dataset.sugestao) return escolherCliente(b.dataset.sugestao);
     if (b.dataset.servico) {
       marcar.servicoId = b.dataset.servico;
       document.querySelectorAll("#folha-acoes button[data-servico]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
@@ -1007,17 +1014,43 @@ function abrirMarcar(data, inicio) {
   <div class="marcar" data-painel="agendar">
     <label for="marcar-nome">Nome do cliente</label>
     <input id="marcar-nome" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Ex.: João Pedro">
+    <div class="sugestoes" id="marcar-sugestoes"></div>
     <label>Serviço</label>
     <div class="servicos">${servicos.map((sv) => `<button data-servico="${esc(sv.id)}" aria-pressed="${sv.id === marcar.servicoId}" ${sv.cabe ? "" : "disabled"}>
       ${esc(sv.nome)}<small>${sv.cabe ? `${sv.duracaoMin} min · ${reais(sv.preco)}` : "não cabe aqui"}</small></button>`).join("")}</div>
     <label for="marcar-fone">WhatsApp (opcional)</label>
     <input id="marcar-fone" inputmode="tel" autocomplete="off" maxlength="20" placeholder="(64) 9 0000-0000">
+    <div class="confere-numero" id="marcar-confere" hidden></div>
     <small class="dica">Com o número, o cliente recebe na hora a confirmação e, antes do horário, os lembretes da ${esc(dados.salao.atendente)}.</small>
     <button class="confirma-reagendar" data-acao="agendar"></button>
   </div>`;
   textoDoMarcar();
   $("veu").classList.add("aberto"); $("folha").classList.add("aberta");
 }
+
+// ---------- nome que puxa o número (30/11/2026) ----------
+const semAcento = (t) => String(t || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+function sugerirClientes() {
+  const caixa = $("marcar-sugestoes");
+  if (!caixa) return;
+  const busca = semAcento($("marcar-nome").value);
+  if (busca.length < 2) { caixa.innerHTML = ""; return; }
+  const achados = (dados.clientes || []).filter((c) => semAcento(c.nome).includes(busca) || semAcento(c.apelido).includes(busca)).slice(0, 4);
+  caixa.innerHTML = achados.map((c) => `<button type="button" data-sugestao="${esc(c.pessoaId)}">${esc(c.nome)}${c.apelido ? ` (${esc(c.apelido)})` : ""}<small>📱 ${esc(foneBonito(c.whatsapp))}</small></button>`).join("");
+}
+function escolherCliente(id) {
+  const c = (dados.clientes || []).find((x) => x.pessoaId === id);
+  if (!c) return;
+  $("marcar-nome").value = c.nome;
+  $("marcar-fone").value = foneBonito(c.whatsapp);
+  $("marcar-sugestoes").innerHTML = "";
+  const conf = $("marcar-confere");
+  conf.hidden = false;
+  conf.innerHTML = `Confira se é a mesma pessoa: <b>${esc(c.nome)}</b>${c.apelido ? ` (${esc(c.apelido)})` : ""}, WhatsApp <b>${esc(foneBonito(c.whatsapp))}</b>. Se for outra pessoa com o mesmo nome, apague o número e digite o certo.`;
+}
+document.addEventListener("input", (e) => {
+  if (e.target?.id === "marcar-nome") { sugerirClientes(); const c = $("marcar-confere"); if (c) c.hidden = true; }
+});
 
 function textoDoMarcar() {
   const o = document.querySelector('#folha-acoes [data-acao="ocupar"]');
