@@ -262,6 +262,8 @@
   .marcar label { display: block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--prata-escura); font-weight: 600; margin: 16px 0 6px; }
   .marcar input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--borda); background: var(--sup); color: var(--branco); font: inherit; font-size: 16px; }
   .marcar input:focus { outline: none; border-color: var(--vermelho); }
+  .campo-ajuste { display: block; width: 100%; margin: 0 0 8px; padding: 14px; border-radius: 12px; border: 1px solid var(--borda); background: var(--sup); color: var(--branco); font: inherit; font-size: 16px; }
+  .campo-ajuste:focus { outline: none; border-color: var(--vermelho); }
   .marcar .servicos { display: grid; gap: 8px; }
   .marcar .servicos button { display: flex; align-items: center; justify-content: space-between; padding: 14px; border-radius: 12px; border: 1px solid var(--borda); background: var(--sup); font-size: 15px; font-weight: 700; text-align: left; }
   .marcar .servicos button small { font-size: 12px; font-weight: 600; color: var(--prata-escura); }
@@ -887,6 +889,8 @@ $("folha-acoes").addEventListener("click", (e) => {
     if (b.dataset.ajuste === "push-testar") return testarAviso();
     if (b.dataset.ajuste === "som") { ultimoAlerta = 0; return tocarAlerta("Novo agendamento. Thiago, terça às 15 horas."); }
     if (b.dataset.ajuste === "codigo") return pedirCodigo();
+    if (b.dataset.ajuste === "senha-abrir") { ajustes.senha = ajustes.senha ? null : {}; desenharAjustes(); $("se-atual")?.focus(); return; }
+    if (b.dataset.ajuste === "senha-salvar") return trocarSenha();
     if (b.dataset.ajuste === "copiar") {
       navigator.clipboard?.writeText(ajustes.codigo.replace("-", "")).then(() => { if (ajustes) { ajustes.copiado = true; desenharAjustes(); } }).catch(() => {});
       return;
@@ -1187,6 +1191,8 @@ function abrirAjustes() {
 function desenharAjustes() {
   if (!ajustes || !dados) return;
   const numeroDigitado = $("wpp-numero")?.value;
+  // A tela da engrenagem se redesenha sozinha (WhatsApp, avisos): a senha digitada não pode sumir.
+  const senhasDigitadas = ["se-atual", "se-nova", "se-nova2"].map((id) => $(id)?.value ?? "");
   const sol = dados.salao.atendente, ligada = dados.salao.solLigada !== false;
   const w = ajustes.wpp;
   let wpp;
@@ -1251,7 +1257,33 @@ function desenharAjustes() {
     <div class="ajuste">
       <h4>WhatsApp do Samuel</h4>
       ${wpp}
+    </div>
+    <div class="ajuste">
+      <h4>Senha</h4>
+      ${ajustes.senha ? `<input id="se-atual" class="campo-ajuste" type="password" autocomplete="current-password" placeholder="Senha atual">
+      <input id="se-nova" class="campo-ajuste" type="password" autocomplete="new-password" placeholder="Senha nova">
+      <input id="se-nova2" class="campo-ajuste" type="password" autocomplete="new-password" placeholder="Repita a senha nova">
+      <button class="confirma-reagendar" data-ajuste="senha-salvar" ${ajustes.pedindo ? "disabled" : ""}>${ajustes.pedindo === "senha" ? "Trocando…" : "Salvar a senha nova"}</button>
+      <button class="editar-nome" data-ajuste="senha-abrir">Cancelar</button>` : `<button class="editar-nome" data-ajuste="senha-abrir">🔑 Trocar a senha</button>`}
+      ${ajustes.msgSenha ? `<p>${esc(ajustes.msgSenha)}</p>` : ""}
+      <p>A mesma senha vale no celular e no computador. Trocando, os outros aparelhos pedem a senha nova.</p>
     </div>`;
+  ["se-atual", "se-nova", "se-nova2"].forEach((id, i) => { const c = $(id); if (c && senhasDigitadas[i]) c.value = senhasDigitadas[i]; });
+}
+async function trocarSenha() {
+  if (!ajustes || ajustes.pedindo) return;
+  const atual = $("se-atual")?.value ?? "", nova = $("se-nova")?.value ?? "", nova2 = $("se-nova2")?.value ?? "";
+  if (!atual || !nova) { ajustes.msgSenha = "Preencha a senha atual e a nova."; return desenharAjustes(); }
+  if (nova !== nova2) { ajustes.msgSenha = "A senha nova e a repetição não são iguais."; return desenharAjustes(); }
+  ajustes.pedindo = "senha"; ajustes.msgSenha = ""; desenharAjustes();
+  try {
+    const r = await chamar({ acao: "trocar-senha", atual, nova });
+    if (r.ok && r.sessao) {
+      sessao = r.sessao; localStorage.setItem("dono-sessao", sessao);
+      ajustes.senha = null; ajustes.msgSenha = "✅ Senha trocada. Nos outros aparelhos, entre com a nova.";
+    } else ajustes.msgSenha = r.erro || "Não deu. Tente de novo.";
+  } catch { if (ajustes) ajustes.msgSenha = "Sem conexão. Tente de novo."; }
+  if (ajustes) { ajustes.pedindo = false; desenharAjustes(); }
 }
 function guardarNumero() { const i = $("wpp-numero"); if (i) localStorage.setItem("dono-wpp-numero", i.value.trim()); }
 async function lerWhatsapp() {
