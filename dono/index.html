@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Agenda · Samuel Cabeleireiro</title>
 <!-- Número da versão: carimbado pelo scripts/publicar-pagina.mjs a cada publicação (não editar à mão). -->
-<meta name="versao" content="20261130-1530">
+<meta name="versao" content="20261130-1537">
 <script>(function(){var t=localStorage.getItem("dono-tema")==="claro"?"claro":"escuro";document.documentElement.dataset.tema=t;})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon-64.png">
@@ -1430,6 +1430,8 @@ async function conferirVersao(avisarSeIgual = false) {
   if (avisarSeIgual) avisar("Atualizado", versaoLegivel(VERSAO));
 }
 window.addEventListener("pageshow", (e) => { if (e.persisted) conferirVersao(); });
+// Com o app aberto o dia todo (no balcão), confere a cada 5 minutos se saiu versão nova.
+setInterval(() => { if (!document.hidden) conferirVersao(); }, 5 * 60_000);
 // Puxar para baixo com a tela no topo (e sem folha ou dia inteiro aberto).
 (() => {
   const ind = $("puxar"), LIMITE = 80;
