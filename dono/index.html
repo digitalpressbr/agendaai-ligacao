@@ -257,7 +257,7 @@
   .estado-final { padding: 12px; border-radius: 12px; background: #13261b; color: #8ff0bb; font-size: 13px; font-weight: 600; margin-bottom: 10px; text-align: center; }
   .estado-final.cancelado { background: #2a1416; color: #ff9a9e; }
   .grade-dia .vaga.toque { width: 100%; text-align: left; color: var(--fraco); }
-  .grade-dia .vaga.toque::after { content: "+ agendar"; margin-left: auto; padding-right: 12px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--vermelho-brilho); opacity: .85; }
+  .grade-dia .vaga.toque::after { content: "+ agendar · ocupar"; margin-left: auto; padding-right: 12px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--vermelho-brilho); opacity: .85; }
   .grade-dia .vaga.toque:active { background: rgba(200,19,26,.14); }
   .marcar label { display: block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--prata-escura); font-weight: 600; margin: 16px 0 6px; }
   .marcar input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--borda); background: var(--sup); color: var(--branco); font: inherit; font-size: 16px; }
@@ -268,6 +268,17 @@
   .marcar .servicos button[aria-pressed="true"] { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
   .marcar .servicos button[aria-pressed="true"] small { color: #fff; }
   .marcar .servicos button:disabled { opacity: .35; }
+  /* ---------- ocupar horário (compromisso do Samuel) ---------- */
+  .abas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--sup); border: 1px solid var(--borda); }
+  .abas button { padding: 11px 6px; border-radius: 10px; font-size: 13px; font-weight: 700; letter-spacing: .04em; color: var(--prata-escura); }
+  .abas button[aria-selected="true"] { background: linear-gradient(180deg, var(--vermelho), var(--vermelho-escuro)); color: #fff; }
+  .grade-dia .bloco.ocupado, .horario.ocupado { background: repeating-linear-gradient(135deg, var(--card-a) 0 9px, var(--sup) 9px 18px); border-style: dashed; border-color: var(--borda-2); }
+  .grade-dia .bloco.ocupado::before, .horario.ocupado::before { background: var(--prata-escura); }
+  .grade-dia .bloco.ocupado strong, .horario.ocupado .quem strong { letter-spacing: .08em; text-transform: uppercase; font-size: 13px; }
+  .etiqueta.ocupada { border: 1px solid var(--prata-escura); color: var(--prata); }
+  .acoes .liberar { grid-column: 1 / -1; color: var(--branco); }
+  .interessados { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--borda-2); font-size: 12px; line-height: 1.5; color: var(--prata); }
+  .interessados b { color: var(--branco); }
   .marcar .dica { display: block; font-size: 12px; color: var(--fraco); margin-top: 6px; }
   .marcar .confirma-reagendar { margin-top: 18px; }
   /* ---------- tema claro (o Samuel escolhe no botão do topo) ---------- */
@@ -607,13 +618,14 @@ function desenharLista() {
   const prox = ehHoje ? abertos.find((h) => minutos(h.inicio) >= dados.agoraMin) : d > dados.hoje ? abertos[0] : null;
   const esp = (dados.esperas || []).filter((e) => e.data === d);
   $("esperas").innerHTML = esp.length
-    ? `<div class="espera">🔔 Na espera de vaga: ${esp.map((e) => `<b>${esc(e.cliente)}</b> (${esc(e.servico.toLowerCase())}${e.status === "avisada" ? `, avisado das ${horaFalada(e.horarioOferecido)}` : ""})`).join(", ")}</div>`
+    ? `<div class="espera">🔔 Querem este dia: ${esp.map((e) => `<b>${esc(e.cliente)}</b> (${e.origem === "tentou" ? "tentou marcar" : "pediu aviso"}${e.status === "avisada" ? `, avisado das ${horaFalada(e.horarioOferecido)}` : ""})`).join(", ")}</div>`
     : "";
   $("ver-dia").hidden = !info?.expediente.length;
   $("n-proximo").textContent = prox ? horaFalada(prox.inicio) : "—";
   $("n-proximo-rot").textContent = ehHoje || d > dados.hoje ? "próximo" : "encerrado";
 
-  if (!todos.length) {
+  const ocup = ocupacoesDoDia(d);
+  if (!todos.length && !ocup.length) {
     $("lista").innerHTML = info?.expediente.length
       ? `<div class="vazio"><b>Dia livre</b>Nenhum horário marcado ainda. A ${esc(dados.salao.atendente)} avisa aqui assim que alguém marcar.</div>`
       : `<div class="vazio"><b>${info?.folga ? "Folga" : "Fechado"}</b>Sem atendimento neste dia.</div>`;
@@ -625,9 +637,19 @@ function desenharLista() {
   let agoraPosto = !ehHoje;
   const fimExp = info?.expediente.length ? minutos(info.expediente[info.expediente.length - 1][1]) : null;
   const linhaAgora = () => `<div class="agora">AGORA · ${horaFalada(String(Math.floor(dados.agoraMin / 60)).padStart(2, "0") + ":" + String(dados.agoraMin % 60).padStart(2, "0"))}</div>`;
-  for (const h of todos) {
+  const itens = [...todos, ...ocup.map((o) => ({ ...o, ocupacao: true, status: "marcado" }))].sort((x, y) => x.inicio.localeCompare(y.inicio));
+  for (const h of itens) {
     const ini = minutos(h.inicio);
     if (!agoraPosto && ini >= dados.agoraMin) { partes.push(linhaAgora()); agoraPosto = true; }
+    if (h.ocupacao) {
+      if (cursor !== null && ini - cursor >= dados.salao.gradeMin && !(d < dados.hoje)) partes.push(`<div class="livre">livre ${horaFalada(paraHHMM(cursor))} às ${horaFalada(h.inicio)}</div>`);
+      cursor = Math.max(cursor ?? 0, minutos(h.fim));
+      partes.push(`<button class="horario ocupado ${passou(h) ? "passado" : ""}" data-ocup="${esc(h.id)}">
+      <div class="hora">${h.inicio}<small>até ${h.fim}</small></div>
+      <div class="quem"><strong>Ocupado<span class="etiqueta ocupada">SEU</span></strong><em>${esc(h.motivo) || "compromisso seu"}</em></div>
+      <div class="valor"></div></button>`);
+      continue;
+    }
     if (h.status === "marcado" && cursor !== null && ini - cursor >= dados.salao.gradeMin && !(d < dados.hoje)) {
       partes.push(`<div class="livre">livre ${horaFalada(paraHHMM(cursor))} às ${horaFalada(h.inicio)}</div>`);
     }
@@ -655,7 +677,7 @@ let reag = null;       // { data, horas, hora }
 function abrir(id) {
   const h = dados.horarios.find((x) => x.id === id);
   if (!h) return;
-  marcar = null; pararAjustes();
+  marcar = null; ocupAberta = null; pararAjustes();
   if (aberto !== id) { confirmando = ""; reag = null; }
   aberto = id;
   vistos.set(h.id, 0);
@@ -776,7 +798,18 @@ $("folha-acoes").addEventListener("click", (e) => {
     }
     return;
   }
+  if (ocupAberta) {
+    if (b.dataset.acao === "liberar") return liberarOcupacao();
+    return;
+  }
   if (marcar) {
+    if (b.dataset.aba) return trocarAba(b.dataset.aba);
+    if (b.dataset.fim) {
+      marcar.fim = b.dataset.fim;
+      document.querySelectorAll("#folha-acoes button[data-fim]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      return textoDoMarcar();
+    }
+    if (b.dataset.acao === "ocupar") return confirmarOcupar();
     if (b.dataset.servico) {
       marcar.servicoId = b.dataset.servico;
       document.querySelectorAll("#folha-acoes button[data-servico]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
@@ -802,18 +835,46 @@ function cabe(data, inicio, duracao) {
   const ini = minutos(inicio), fim = ini + duracao;
   const faixa = info.expediente.find(([a, b]) => ini >= minutos(a) && fim <= minutos(b));
   if (!faixa) return false;
-  return !doDia(data).some((h) => h.status === "marcado" && minutos(h.inicio) < fim && ini < minutos(h.fim));
+  return !doDia(data).some((h) => h.status === "marcado" && minutos(h.inicio) < fim && ini < minutos(h.fim))
+    && !ocupacoesDoDia(data).some((o) => minutos(o.inicio) < fim && ini < minutos(o.fim));
+}
+function ocupacoesDoDia(data) { return (dados?.ocupacoes || []).filter((o) => o.data === data); }
+
+/** Até onde dá para ocupar a partir do horário: para no primeiro cliente ou ocupação (atravessa o almoço). */
+function finsPossiveis(data, inicio) {
+  const info = infoDia(data);
+  if (!info?.expediente.length) return [];
+  const g = dados.salao.gradeMin || 30;
+  const fecha = minutos(info.expediente[info.expediente.length - 1][1]);
+  const tomado = (m) => doDia(data).some((h) => h.status === "marcado" && minutos(h.inicio) < m + g && m < minutos(h.fim))
+    || ocupacoesDoDia(data).some((o) => minutos(o.inicio) < m + g && m < minutos(o.fim));
+  const fins = [];
+  for (let m = minutos(inicio); m + g <= fecha && !tomado(m); m += g) fins.push(paraHHMM(m + g));
+  return fins;
 }
 
 function abrirMarcar(data, inicio) {
   fechar();
   const servicos = (dados.servicos || []).map((sv) => ({ ...sv, cabe: cabe(data, inicio, sv.duracaoMin) }));
-  marcar = { data, inicio, servicoId: (servicos.find((sv) => sv.cabe) || {}).id || null };
-  $("folha-nome").textContent = `Agendar às ${horaFalada(inicio)}`;
+  const fins = finsPossiveis(data, inicio);
+  marcar = { data, inicio, servicoId: (servicos.find((sv) => sv.cabe) || {}).id || null, modo: "agendar", fim: fins[0] || null };
+  $("folha-nome").textContent = `Às ${horaFalada(inicio)}`;
   $("folha-sub").textContent = `${DIAS[diaSemana(data)]}, ${data.slice(8)}/${data.slice(5, 7)}`;
   $("folha-dados").innerHTML = "";
   $("folha-wpp").hidden = true;
-  $("folha-acoes").innerHTML = `<div class="marcar">
+  $("folha-acoes").innerHTML = `<div class="abas" role="tablist">
+    <button role="tab" data-aba="agendar" aria-selected="true">Agendar cliente</button>
+    <button role="tab" data-aba="ocupar" aria-selected="false">Ocupar (meu)</button>
+  </div>
+  <div class="marcar" data-painel="ocupar" hidden>
+    <label>Fica ocupado até</label>
+    <div class="chips quebra">${fins.map((f) => `<button data-fim="${f}" aria-pressed="${f === marcar.fim}">${horaFalada(f)}</button>`).join("") || '<span class="nada">Não dá para ocupar a partir daqui.</span>'}</div>
+    <label for="ocupar-motivo">Motivo (opcional, só você vê)</label>
+    <input id="ocupar-motivo" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Ex.: médico, banco">
+    <small class="dica">Ninguém marca nesse período, nem a ${esc(dados.salao.atendente)}. Se você liberar depois, quem tentou marcar nesse dia recebe o aviso da vaga.</small>
+    <button class="confirma-reagendar" data-acao="ocupar"></button>
+  </div>
+  <div class="marcar" data-painel="agendar">
     <label for="marcar-nome">Nome do cliente</label>
     <input id="marcar-nome" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Ex.: João Pedro">
     <label>Serviço</label>
@@ -829,6 +890,11 @@ function abrirMarcar(data, inicio) {
 }
 
 function textoDoMarcar() {
+  const o = document.querySelector('#folha-acoes [data-acao="ocupar"]');
+  if (o && marcar) {
+    o.disabled = !marcar.fim;
+    o.textContent = marcar.fim ? `Ocupar ${horaFalada(marcar.inicio)} às ${horaFalada(marcar.fim)}` : "Sem período livre aqui";
+  }
   const b = document.querySelector('#folha-acoes [data-acao="agendar"]');
   if (!b || !marcar) return;
   const sv = (dados.servicos || []).find((x) => x.id === marcar.servicoId);
@@ -852,7 +918,79 @@ async function confirmarMarcar() {
   } finally {
     agindo = false;
     if (marcar) document.querySelectorAll("#folha-acoes button[data-servico]").forEach((b) => (b.disabled = b.querySelector("small").textContent === "não cabe aqui"));
+    if (marcar) document.querySelectorAll("#folha-acoes [data-aba], #folha-acoes [data-fim]").forEach((b) => (b.disabled = false));
     textoDoMarcar();
+    versao = null;
+    await buscar();
+  }
+}
+
+function trocarAba(modo) {
+  marcar.modo = modo;
+  document.querySelectorAll("#folha-acoes [data-aba]").forEach((x) => x.setAttribute("aria-selected", String(x.dataset.aba === modo)));
+  document.querySelectorAll("#folha-acoes [data-painel]").forEach((x) => (x.hidden = x.dataset.painel !== modo));
+}
+
+async function confirmarOcupar() {
+  if (!marcar?.fim || agindo) return;
+  agindo = true;
+  document.querySelectorAll("#folha-acoes button").forEach((b) => (b.disabled = true));
+  try {
+    const r = await chamar({ acao: "ocupar", data: marcar.data, inicio: marcar.inicio, fim: marcar.fim, motivo: $("ocupar-motivo").value.trim() });
+    if (r.ok) { fechar(); avisar("Ocupado", r.resumo); navigator.vibrate?.(40); }
+    else avisar("Não deu", r.erro || "Tente de novo.");
+  } catch {
+    avisar("Sem conexão", "Não consegui falar com o sistema. Tente de novo.");
+  } finally {
+    agindo = false;
+    if (marcar) {
+      document.querySelectorAll("#folha-acoes [data-aba], #folha-acoes [data-fim]").forEach((b) => (b.disabled = false));
+      document.querySelectorAll("#folha-acoes button[data-servico]").forEach((b) => (b.disabled = b.querySelector("small").textContent === "não cabe aqui"));
+    }
+    textoDoMarcar();
+    versao = null;
+    await buscar();
+  }
+}
+
+// ---------- horário ocupado: ver e liberar ----------
+let ocupAberta = null;
+function abrirOcupacao(id) {
+  const o = (dados.ocupacoes || []).find((x) => x.id === id);
+  if (!o) return;
+  const mesmo = ocupAberta === id;
+  fechar();
+  if (!mesmo) confirmando = "";
+  ocupAberta = id;
+  $("folha-nome").textContent = "Horário ocupado";
+  $("folha-sub").textContent = `${DIAS[diaSemana(o.data)]}, ${o.data.slice(8)}/${o.data.slice(5, 7)} · ${horaFalada(o.inicio)} às ${horaFalada(o.fim)}`;
+  $("folha-dados").innerHTML = `<dt>Motivo</dt><dd>${esc(o.motivo) || "Compromisso seu"}</dd>`;
+  $("folha-wpp").hidden = true;
+  desenharOcupacao(o);
+  $("veu").classList.add("aberto"); $("folha").classList.add("aberta");
+}
+function desenharOcupacao(o) {
+  const esp = (dados.esperas || []).filter((e) => e.data === o.data && e.status === "esperando");
+  const quem = esp.length
+    ? `<div class="interessados">🔔 Ao liberar, a ${esc(dados.salao.atendente)} avisa da vaga: ${esp.map((e) => `<b>${esc(e.cliente)}</b>`).join(", ")}.</div>`
+    : `<div class="interessados">Ninguém tentou marcar nesse dia até agora. Se alguém tentar, recebe o aviso quando você liberar.</div>`;
+  $("folha-acoes").innerHTML = `${quem}<div class="acoes"><button class="liberar ${confirmando === "liberar" ? "confirmar" : ""}" data-acao="liberar">${confirmando === "liberar" ? "Toque de novo para liberar" : "Liberar horário"}</button></div>`;
+}
+async function liberarOcupacao() {
+  const o = (dados.ocupacoes || []).find((x) => x.id === ocupAberta);
+  if (!o || agindo) return;
+  if (confirmando !== "liberar") { confirmando = "liberar"; return desenharOcupacao(o); }
+  agindo = true;
+  document.querySelectorAll("#folha-acoes button").forEach((b) => (b.disabled = true));
+  try {
+    const r = await chamar({ acao: "liberar", id: o.id });
+    if (r.ok) { fechar(); avisar("Liberado", r.resumo); navigator.vibrate?.(40); }
+    else { avisar("Não deu", r.erro || "Tente de novo."); confirmando = ""; desenharOcupacao(o); }
+  } catch {
+    avisar("Sem conexão", "Não consegui falar com o sistema. Tente de novo.");
+    confirmando = ""; desenharOcupacao(o);
+  } finally {
+    agindo = false;
     versao = null;
     await buscar();
   }
@@ -892,6 +1030,13 @@ function desenharDia() {
     const sub = [h.servico, h.responsavel ? `dependente de ${h.responsavel}` : "", h.status === "finalizado" ? "pago" : ""].filter(Boolean).join(" · ");
     partes.push(`<button class="${cls}" data-id="${esc(h.id)}" style="grid-row:${linha} / span ${span}"><strong>${esc(h.cliente)}</strong><em>${esc(sub)}</em></button>`);
   }
+  for (const o of ocupacoesDoDia(d)) {
+    const linha = Math.floor((minutos(o.inicio) - ini) / g) + 1;
+    const span = Math.max(1, Math.round((minutos(o.fim) - minutos(o.inicio)) / g));
+    if (linha < 1 || linha > linhas) continue;
+    for (let k = 0; k < span; k++) ocupada.add(linha + k);
+    partes.push(`<button class="bloco ocupado" data-ocup="${esc(o.id)}" style="grid-row:${linha} / span ${span}"><strong>Ocupado</strong><em>${esc(o.motivo) || "compromisso seu"} · até ${horaFalada(o.fim)}</em></button>`);
+  }
   for (let i = 1; i <= linhas; i++) {
     const m = ini + (i - 1) * g;
     const hh = paraHHMM(m);
@@ -900,7 +1045,7 @@ function desenharDia() {
     if (!dentro(m)) { partes.push(`<div class="intervalo" style="grid-row:${i}">intervalo</div>`); continue; }
     const podeMarcar = d > dados.hoje || (ehHoje && m + g > dados.agoraMin);
     partes.push(podeMarcar
-      ? `<button class="vaga toque" data-vaga="${hh}" style="grid-row:${i}" aria-label="Agendar às ${horaFalada(hh)}">livre</button>`
+      ? `<button class="vaga toque" data-vaga="${hh}" style="grid-row:${i}" aria-label="Agendar ou ocupar às ${horaFalada(hh)}">livre</button>`
       : `<div class="vaga" style="grid-row:${i}">livre</div>`);
   }
   if (ehHoje && dados.agoraMin >= ini && dados.agoraMin < fim) {
@@ -914,7 +1059,7 @@ $("fechar-dia").onclick = fecharDia;
 $("dia-antes").onclick = () => { escolher(somar(escolhido, -1)); desenharDia(); };
 $("dia-depois").onclick = () => { escolher(somar(escolhido, 1)); desenharDia(); };
 
-function fechar() { $("veu").classList.remove("aberto"); $("folha").classList.remove("aberta"); aberto = null; confirmando = ""; reag = null; marcar = null; pararAjustes(); }
+function fechar() { $("veu").classList.remove("aberto"); $("folha").classList.remove("aberta"); aberto = null; confirmando = ""; reag = null; marcar = null; ocupAberta = null; pararAjustes(); }
 
 // ---------- engrenagem: liga/desliga da Sol e conexão do WhatsApp do Samuel ----------
 let ajustes = null; // { wpp, codigo, qr, pedindo, erro }
@@ -1069,6 +1214,8 @@ document.addEventListener("click", (e) => {
   if (dia) return escolher(dia.dataset.dia);
   const hr = e.target.closest("[data-id]");
   if (hr) return abrir(hr.dataset.id);
+  const oc = e.target.closest("[data-ocup]");
+  if (oc) return abrirOcupacao(oc.dataset.ocup);
   const vaga = e.target.closest("[data-vaga]");
   if (vaga) return abrirMarcar(escolhido, vaga.dataset.vaga);
 });
