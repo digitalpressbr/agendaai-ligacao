@@ -304,6 +304,33 @@
   .entrada form input, .entrada form button { max-width: none; }
   .entrada .tema { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px; width: auto; max-width: none; padding: 7px 11px 7px 9px; border-radius: 999px;
     background: var(--preto-2); color: var(--prata); font-size: 11px; letter-spacing: .1em; }
+  /* ---------- engrenagem: Sol e WhatsApp ---------- */
+  .engrenagem { position: relative; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--linha); background: var(--preto-2); color: var(--prata); }
+  .engrenagem i { position: absolute; top: 0; right: 0; width: 10px; height: 10px; border-radius: 50%; background: #2fbf71; border: 2px solid var(--preto); }
+  .engrenagem i.off { background: var(--prata-escura); }
+  .ajuste { margin-top: 18px; padding: 16px; border-radius: 16px; border: 1px solid var(--borda); background: var(--sup); }
+  .ajuste h4 { margin: 0 0 4px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--prata-escura); font-weight: 600; }
+  .ajuste p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--prata); }
+  .ajuste p b { color: var(--branco); }
+  .chave-sol { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; padding: 4px 0; text-align: left; }
+  .chave-sol strong { display: block; font-size: 17px; font-weight: 700; color: var(--branco); }
+  .chave-sol .trilho { flex: none; position: relative; width: 56px; height: 32px; border-radius: 999px; background: var(--borda-2); transition: background .2s; }
+  .chave-sol .trilho::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); transition: transform .2s; }
+  .chave-sol[aria-checked="true"] .trilho { background: #2fbf71; }
+  .chave-sol[aria-checked="true"] .trilho::after { transform: translateX(24px); }
+  .chave-sol:disabled { opacity: .6; }
+  .wpp-estado { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--branco); }
+  .wpp-estado::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--prata-escura); }
+  .wpp-estado.ok::before { background: #2fbf71; box-shadow: 0 0 8px #2fbf71; }
+  .ajuste .marcar label { margin-top: 12px; }
+  .ajuste .erro { margin-top: 8px; min-height: 0; }
+  .codigo-wpp { margin: 16px 0 4px; padding: 14px 8px; border-radius: 14px; border: 1px dashed var(--vermelho); text-align: center; font-family: var(--display); font-size: 34px; font-weight: 800; letter-spacing: .1em; color: var(--branco); user-select: all; display: block; width: 100%; }
+  .codigo-wpp small { display: block; font-family: var(--texto); font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--prata-escura); margin-top: 4px; }
+  .passos { margin: 10px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.55; color: var(--prata); }
+  .passos b { color: var(--branco); }
+  .ajuste details { margin-top: 14px; font-size: 13px; color: var(--prata); }
+  .ajuste summary { cursor: pointer; font-weight: 700; color: var(--branco); }
+  .qr-wpp { display: block; width: min(64vw, 240px); margin: 12px auto 4px; padding: 10px; border-radius: 12px; background: #fff; }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
@@ -333,6 +360,7 @@
       <div class="lado">
         <div class="vivo" id="vivo"><b>Ao vivo</b><span id="atualizado">conectando…</span></div>
         <button class="tema" data-tema-botao type="button" aria-label="Mudar o tema"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"></svg><span></span></button>
+        <button class="engrenagem" id="engrenagem" type="button" aria-label="Ajustes: Sol e WhatsApp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><i id="sol-ponto" hidden></i></button>
       </div>
     </header>
     <div class="saudacao" id="saudacao">Olá, Samuel</div>
@@ -475,7 +503,7 @@ async function buscar() {
     $("vivo").classList.remove("parado");
     acharNovos(novo.horarios);
     if (novo.versao !== versao || !dados || novo.hoje !== dados.hoje || (dados && (dados.dias[0].data !== novo.dias[0].data))) {
-      versao = novo.versao; dados = novo; desenhar();
+      versao = novo.versao; dados = novo; desenhar(); pontoDaSol();
     } else { dados.agoraMin = novo.agoraMin; desenharLista(); }
     desenharDia();
   } catch (e) {
@@ -627,7 +655,7 @@ let reag = null;       // { data, horas, hora }
 function abrir(id) {
   const h = dados.horarios.find((x) => x.id === id);
   if (!h) return;
-  marcar = null;
+  marcar = null; pararAjustes();
   if (aberto !== id) { confirmando = ""; reag = null; }
   aberto = id;
   vistos.set(h.id, 0);
@@ -739,6 +767,15 @@ $("folha-acoes").addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b || b.disabled) return;
   e.stopPropagation();
+  if (ajustes) {
+    if (b.dataset.ajuste === "sol") return trocarSol();
+    if (b.dataset.ajuste === "codigo") return pedirCodigo();
+    if (b.dataset.ajuste === "copiar") {
+      navigator.clipboard?.writeText(ajustes.codigo.replace("-", "")).then(() => { if (ajustes) { ajustes.copiado = true; desenharAjustes(); } }).catch(() => {});
+      return;
+    }
+    return;
+  }
   if (marcar) {
     if (b.dataset.servico) {
       marcar.servicoId = b.dataset.servico;
@@ -877,7 +914,141 @@ $("fechar-dia").onclick = fecharDia;
 $("dia-antes").onclick = () => { escolher(somar(escolhido, -1)); desenharDia(); };
 $("dia-depois").onclick = () => { escolher(somar(escolhido, 1)); desenharDia(); };
 
-function fechar() { $("veu").classList.remove("aberto"); $("folha").classList.remove("aberta"); aberto = null; confirmando = ""; reag = null; marcar = null; }
+function fechar() { $("veu").classList.remove("aberto"); $("folha").classList.remove("aberta"); aberto = null; confirmando = ""; reag = null; marcar = null; pararAjustes(); }
+
+// ---------- engrenagem: liga/desliga da Sol e conexão do WhatsApp do Samuel ----------
+let ajustes = null; // { wpp, codigo, qr, pedindo, erro }
+let vigiaWpp = null;
+const ESPIAR_MS = 5000, ESPIAR_ATE_MS = 3 * 60000;
+function foneBonito(d) {
+  const n = String(d || "").replace(/^55/, "");
+  return n.length === 11 ? `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}` : n.length === 10 ? `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}` : n;
+}
+function pararAjustes() { clearInterval(vigiaWpp); vigiaWpp = null; ajustes = null; }
+function pontoDaSol() {
+  if (!dados) return;
+  $("sol-ponto").hidden = false;
+  $("sol-ponto").classList.toggle("off", dados.salao.solLigada === false);
+}
+function abrirAjustes() {
+  fechar();
+  ajustes = { wpp: null, codigo: null, qr: null, pedindo: false, erro: "" };
+  $("folha-nome").textContent = "Ajustes";
+  $("folha-sub").textContent = `${dados.salao.atendente} e WhatsApp`;
+  $("folha-dados").innerHTML = "";
+  $("folha-wpp").hidden = true;
+  desenharAjustes();
+  $("veu").classList.add("aberto"); $("folha").classList.add("aberta");
+  lerWhatsapp();
+}
+function desenharAjustes() {
+  if (!ajustes || !dados) return;
+  const numeroDigitado = $("wpp-numero")?.value;
+  const sol = dados.salao.atendente, ligada = dados.salao.solLigada !== false;
+  const w = ajustes.wpp;
+  let wpp;
+  if (!w) wpp = `<div class="wpp-estado">Conferindo…</div>`;
+  else if (w.situacao === "conectado") {
+    wpp = `<div class="wpp-estado ok">Conectado${w.numero ? ": " + esc(foneBonito(w.numero)) : ""}</div>
+      ${w.nome ? `<p>Conta: <b>${esc(w.nome)}</b></p>` : ""}
+      <p>Para desconectar: no WhatsApp do celular, <b>Aparelhos conectados</b>, toque na conexão e em <b>Desconectar</b>.</p>`;
+  } else {
+    const salvo = numeroDigitado ?? (localStorage.getItem("dono-wpp-numero") || "");
+    wpp = `<div class="wpp-estado">${w.situacao === "conectando" && (ajustes.codigo || ajustes.qr) ? "Esperando o celular…" : "Não conectado"}</div>
+      <div class="marcar">
+        <label for="wpp-numero">Número do WhatsApp</label>
+        <input id="wpp-numero" inputmode="tel" autocomplete="off" maxlength="20" placeholder="(64) 9 0000-0000" value="${esc(salvo)}">
+      </div>
+      <button class="confirma-reagendar" data-ajuste="codigo" ${ajustes.pedindo ? "disabled" : ""}>${ajustes.pedindo === true ? "Gerando…" : ajustes.codigo || ajustes.qr ? "Gerar outro código" : "Gerar código"}</button>
+      ${ajustes.erro ? `<p class="erro">${esc(ajustes.erro)}</p>` : ""}`;
+    if (ajustes.codigo) {
+      wpp += `<button class="codigo-wpp" data-ajuste="copiar" aria-label="Copiar o código">${esc(ajustes.codigo)}<small>${ajustes.copiado ? "copiado ✓" : "toque para copiar"}</small></button>
+        <ol class="passos">
+          <li>No WhatsApp deste número, abra <b>Aparelhos conectados</b> (no ⋮ ou em Configurações).</li>
+          <li>Toque em <b>Conectar aparelho</b> e depois em <b>Conectar com número de telefone</b>.</li>
+          <li>Digite o código acima. Esta tela muda sozinha quando conectar.</li>
+        </ol>`;
+    }
+    if (ajustes.qr) {
+      wpp += `<details ${ajustes.codigo ? "" : "open"}><summary>Ou leia o QR Code de outro celular</summary>
+        <img class="qr-wpp" src="${ajustes.qr}" alt="QR Code para conectar o WhatsApp">
+        <p>Com esta tela aberta em outro celular, no WhatsApp do Samuel vá em <b>Aparelhos conectados</b> > <b>Conectar aparelho</b> e aponte a câmera.</p></details>`;
+    }
+  }
+  $("folha-acoes").innerHTML = `
+    <div class="ajuste">
+      <h4>Atendente</h4>
+      <button class="chave-sol" role="switch" aria-checked="${ligada}" data-ajuste="sol" ${ajustes.pedindo ? "disabled" : ""}>
+        <strong>${esc(sol)} ${ligada ? "ligada" : "desligada"}</strong><span class="trilho"></span>
+      </button>
+      <p>${ligada ? "Ela responde os clientes no WhatsApp, por texto e áudio." : "Ela não conversa nem ouve áudio: quem escrever, você responde. Confirmação, lembretes e Pix continuam saindo."}</p>
+    </div>
+    <div class="ajuste">
+      <h4>WhatsApp do Samuel</h4>
+      ${wpp}
+    </div>`;
+}
+function guardarNumero() { const i = $("wpp-numero"); if (i) localStorage.setItem("dono-wpp-numero", i.value.trim()); }
+async function lerWhatsapp() {
+  try {
+    const r = await chamar({ acao: "whatsapp-estado" });
+    if (!ajustes) return;
+    const antes = ajustes.wpp?.situacao;
+    if (r.situacao) ajustes.wpp = r;
+    else { ajustes.wpp = ajustes.wpp || { situacao: "desconectado" }; ajustes.erro = r.erro || ""; }
+    if (r.situacao === "conectado") {
+      if (antes && antes !== "conectado") { avisar("WhatsApp conectado", foneBonito(r.numero) || "Pronto."); navigator.vibrate?.(60); }
+      ajustes.codigo = null; ajustes.qr = null; ajustes.erro = "";
+      clearInterval(vigiaWpp); vigiaWpp = null;
+    }
+  } catch { if (ajustes) { ajustes.wpp = ajustes.wpp || { situacao: "desconectado" }; ajustes.erro = "Sem conexão com o sistema."; } }
+  guardarNumero();
+  desenharAjustes();
+}
+async function pedirCodigo() {
+  if (!ajustes || ajustes.pedindo) return;
+  guardarNumero();
+  const numero = (localStorage.getItem("dono-wpp-numero") || "").trim();
+  const deNovo = !!(ajustes.codigo || ajustes.qr);
+  ajustes.pedindo = true; ajustes.erro = ""; desenharAjustes();
+  try {
+    const r = await chamar({ acao: "whatsapp-conectar", numero, deNovo });
+    if (!ajustes) return;
+    if (r.erro) ajustes.erro = r.erro;
+    else if (r.situacao === "conectado") ajustes.wpp = r;
+    else {
+      ajustes.codigo = r.codigo; ajustes.qr = r.qr; ajustes.copiado = false;
+      ajustes.wpp = { situacao: "conectando" };
+      if (numero && !r.codigo) ajustes.erro = "O código não veio. Leia o QR Code ou tente de novo.";
+      clearInterval(vigiaWpp);
+      const comeco = Date.now();
+      vigiaWpp = setInterval(() => {
+        if (!ajustes) return;
+        if (Date.now() - comeco > ESPIAR_ATE_MS) {
+          clearInterval(vigiaWpp); vigiaWpp = null;
+          ajustes.codigo = null; ajustes.qr = null; ajustes.erro = "O código venceu. Gere outro.";
+          return desenharAjustes();
+        }
+        if (!document.hidden) lerWhatsapp();
+      }, ESPIAR_MS);
+    }
+  } catch { if (ajustes) ajustes.erro = "Sem conexão. Tente de novo."; }
+  if (ajustes) { ajustes.pedindo = false; desenharAjustes(); }
+}
+async function trocarSol() {
+  if (!ajustes || ajustes.pedindo) return;
+  const ligar = dados.salao.solLigada === false;
+  ajustes.pedindo = "sol"; desenharAjustes();
+  try {
+    const r = await chamar({ acao: "sol", ligada: ligar });
+    if (r.ok) { dados.salao.solLigada = ligar; avisar(ligar ? "Ligada" : "Desligada", r.resumo); navigator.vibrate?.(40); }
+    else avisar("Não deu", r.erro || "Tente de novo.");
+  } catch { avisar("Sem conexão", "Não consegui falar com o sistema. Tente de novo."); }
+  if (ajustes) { ajustes.pedindo = false; desenharAjustes(); }
+  pontoDaSol();
+  versao = null; buscar();
+}
+$("engrenagem").onclick = () => { if (dados) abrirAjustes(); };
 
 // ---------- navegação ----------
 function escolher(d) {
