@@ -279,6 +279,11 @@
   .acoes .liberar { grid-column: 1 / -1; color: var(--branco); }
   .interessados { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--borda-2); font-size: 12px; line-height: 1.5; color: var(--prata); }
   .interessados b { color: var(--branco); }
+  /* ---------- nome, apelido e avisos (30/11) ---------- */
+  .apelido { color: var(--branco); font-weight: 600; }
+  .editar-nome { width: 100%; padding: 12px; border-radius: 12px; border: 1px dashed var(--borda-2); background: transparent; font-size: 13px; font-weight: 600; color: var(--prata); margin-top: 8px; }
+  .editar-cliente { margin-bottom: 8px; }
+  .ajuste .editar-nome { margin-top: 10px; }
   .marcar .dica { display: block; font-size: 12px; color: var(--fraco); margin-top: 6px; }
   .marcar .confirma-reagendar { margin-top: 18px; }
   /* ---------- tema claro (o Samuel escolhe no botão do topo) ---------- */
@@ -523,13 +528,67 @@ async function buscar() {
   } finally { carregando = false; }
 }
 
+// ---------- som do aviso (30/11): três notas de sino subindo, feitas aqui mesmo ----------
+let somEl = null, ultimoAlerta = 0;
+function arquivoDoSom() {
+  const taxa = 22050, dur = 1.9, n = Math.floor(taxa * dur);
+  const amostras = new Float32Array(n);
+  const notas = [[659.25, 0], [830.61, 0.16], [987.77, 0.32], [1318.51, 0.62]];
+  for (const [f, ini] of notas) {
+    const i0 = Math.floor(ini * taxa);
+    for (let i = i0; i < n; i++) {
+      const t = (i - i0) / taxa;
+      const env = Math.min(1, t / 0.004) * Math.exp(-t * 3.2);
+      amostras[i] += 0.26 * env * (Math.sin(2 * Math.PI * f * t) + 0.4 * Math.sin(4 * Math.PI * f * t) + 0.12 * Math.sin(6 * Math.PI * f * t));
+    }
+  }
+  const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const tx = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  tx(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); tx(8, "WAVE"); tx(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, taxa, true);
+  v.setUint32(28, taxa * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); tx(36, "data"); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, amostras[i])) * 32767, true);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+function elementoDoSom() { if (!somEl) { somEl = new Audio(arquivoDoSom()); somEl.preload = "auto"; } return somEl; }
+/** O navegador só deixa tocar som depois de um toque na tela: o primeiro toque destrava. */
+function destravarSom() {
+  const a = elementoDoSom();
+  a.muted = true;
+  a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; });
+}
+document.addEventListener("pointerdown", destravarSom, { once: true });
+function horaParaFala(hhmm) {
+  const [h, m] = hhmm.split(":").map(Number);
+  return m ? `${h} e ${m}` : `${h} horas`;
+}
+function tocarAlerta(fala) {
+  if (Date.now() - ultimoAlerta < 4000) return;
+  ultimoAlerta = Date.now();
+  const a = elementoDoSom();
+  a.muted = false; a.currentTime = 0;
+  a.play().catch(() => {});
+  navigator.vibrate?.([300, 120, 300, 120, 500]);
+  if (fala && "speechSynthesis" in window) {
+    setTimeout(() => {
+      const u = new SpeechSynthesisUtterance(fala);
+      u.lang = "pt-BR"; u.rate = 1.05;
+      speechSynthesis.speak(u);
+    }, 2000);
+  }
+}
+function falaDoHorario(h, titulo = "Novo agendamento") {
+  const nome = h.cliente.split(" ")[0] + (h.apelido ? ", " + h.apelido : "");
+  return `${titulo}. ${nome}, ${DIAS[diaSemana(h.data)]} às ${horaParaFala(h.inicio)}.`;
+}
+
 function acharNovos(horarios) {
   const agora = Date.now();
   const chegaram = [];
   for (const h of horarios) {
     if (vistos.has(h.id)) continue;
     vistos.set(h.id, primeiraCarga ? 0 : agora);
-    if (!primeiraCarga && h.status === "marcado") chegaram.push(h);
+    if (!primeiraCarga && h.status === "marcado" && h.origem !== "app") chegaram.push(h);
   }
   for (const [id, t] of vistos) if (t && agora - t > 7 * 864e5) vistos.delete(id);
   localStorage.setItem("dono-vistos", JSON.stringify(Object.fromEntries(vistos)));
@@ -539,7 +598,7 @@ function acharNovos(horarios) {
     $("aviso-titulo").textContent = "Novo horário";
     $("aviso-texto").textContent = `${h.cliente} · ${DIAS[diaSemana(h.data)]} ${h.data.slice(8)}/${h.data.slice(5, 7)} às ${horaFalada(h.inicio)}` + (chegaram.length > 1 ? ` (+${chegaram.length - 1})` : "");
     $("aviso").classList.add("mostra");
-    navigator.vibrate?.([80, 60, 80]);
+    tocarAlerta(falaDoHorario(h));
     setTimeout(() => $("aviso").classList.remove("mostra"), 5000);
   }
 }
@@ -655,7 +714,7 @@ function desenharLista() {
     }
     if (h.status === "marcado") cursor = Math.max(cursor ?? 0, minutos(h.fim));
     const cls = ["horario", h.status === "cancelado" && "cancelado", h.status === "finalizado" && "finalizado", passou(h) && h.status === "marcado" && "passado", ehNovo(h) && "novo"].filter(Boolean).join(" ");
-    const sub = h.responsavel ? `<span class="dep">dependente de ${esc(h.responsavel)}</span> · ${esc(h.servico)}` : esc(h.servico);
+    const sub = (h.apelido ? `<span class="apelido">${esc(h.apelido)}</span> · ` : "") + (h.responsavel ? `<span class="dep">dependente de ${esc(h.responsavel)}</span> · ${esc(h.servico)}` : esc(h.servico));
     partes.push(`<button class="${cls}" data-id="${esc(h.id)}">
       <div class="hora">${h.inicio}<small>até ${h.fim}</small></div>
       <div class="quem"><strong>${esc(h.cliente)}${ehNovo(h) ? '<span class="etiqueta nova">NOVO</span>' : ""}${h.status === "cancelado" ? '<span class="etiqueta cancelada">CANCELADO</span>' : ""}${h.status === "finalizado" ? '<span class="etiqueta finalizada">PAGO</span>' : ""}</strong><em>${sub}</em></div>
@@ -678,13 +737,14 @@ function abrir(id) {
   const h = dados.horarios.find((x) => x.id === id);
   if (!h) return;
   marcar = null; ocupAberta = null; pararAjustes();
-  if (aberto !== id) { confirmando = ""; reag = null; }
+  if (aberto !== id) { confirmando = ""; reag = null; editando = false; }
   aberto = id;
   vistos.set(h.id, 0);
   localStorage.setItem("dono-vistos", JSON.stringify(Object.fromEntries(vistos)));
   $("folha-nome").textContent = h.cliente;
   $("folha-sub").textContent = `${DIAS[diaSemana(h.data)]}, ${h.data.slice(8)}/${h.data.slice(5, 7)} · ${horaFalada(h.inicio)} às ${horaFalada(h.fim)}`;
   const linhas = [
+    h.apelido && ["Apelido", `<b>${esc(h.apelido)}</b>`],
     ["Serviço", esc(h.servico)],
     ["Valor", reais(h.preco)],
     h.responsavel && ["Marcado por", esc(h.responsavel) + " (responsável)"],
@@ -700,10 +760,42 @@ function abrir(id) {
   $("veu").classList.add("aberto"); $("folha").classList.add("aberta");
 }
 
+let editando = false;
+function blocoEditar(h) {
+  if (!editando) return `<button class="editar-nome" data-acao="editar-cliente">✎ Editar nome e apelido</button>`;
+  return `<div class="marcar editar-cliente">
+    <label for="ed-nome">Nome do cliente</label>
+    <input id="ed-nome" maxlength="60" autocomplete="off" autocapitalize="words" value="${esc(h.cliente)}">
+    <label for="ed-apelido">Apelido ou lembrete (só você vê)</label>
+    <input id="ed-apelido" maxlength="80" autocomplete="off" value="${esc(h.apelido || "")}" placeholder="Ex.: da churrascaria, filho da Maria">
+    <small class="dica">O nome certo vale para todos os horários dele e a ${esc(dados.salao.atendente)} passa a chamar assim. O apelido nunca vai para o cliente.</small>
+    <button class="confirma-reagendar" data-acao="salvar-cliente">Salvar</button>
+  </div>`;
+}
+async function salvarCliente(h) {
+  const nome = $("ed-nome").value.trim();
+  if (!nome) { $("ed-nome").focus(); avisar("Falta o nome", "Escreva o nome do cliente."); return; }
+  if (agindo) return;
+  agindo = true;
+  document.querySelectorAll("#folha-acoes button").forEach((b) => (b.disabled = true));
+  try {
+    const r = await chamar({ acao: "editar-cliente", pessoaId: h.pessoaId, nome, apelido: $("ed-apelido").value.trim() });
+    if (r.ok) { editando = false; avisar("Salvo", r.resumo); navigator.vibrate?.(40); }
+    else avisar("Não deu", r.erro || "Tente de novo.");
+  } catch {
+    avisar("Sem conexão", "Não consegui falar com o sistema. Tente de novo.");
+  } finally {
+    agindo = false;
+    versao = null;
+    await buscar();
+    if (aberto === h.id && $("folha").classList.contains("aberta")) abrir(h.id);
+  }
+}
+
 function desenharAcoes(h) {
   const caixa = $("folha-acoes");
-  if (h.status === "finalizado") { caixa.innerHTML = `<div class="estado-final">✓ Atendido e pago</div>`; return; }
-  if (h.status === "cancelado") { caixa.innerHTML = `<div class="estado-final cancelado">Horário cancelado</div>`; return; }
+  if (h.status === "finalizado") { caixa.innerHTML = `<div class="estado-final">✓ Atendido e pago</div>${blocoEditar(h)}`; return; }
+  if (h.status === "cancelado") { caixa.innerHTML = `<div class="estado-final cancelado">Horário cancelado</div>${blocoEditar(h)}`; return; }
   const rot = (acao, texto, toque) => (confirmando === acao ? toque : texto);
   let html = `<div class="acoes">
     <button class="finalizar ${confirmando === "finalizar" ? "confirmar" : ""}" data-acao="finalizar">${rot("finalizar", "✓ Finalizar (pago)", "Toque de novo para finalizar")}</button>
@@ -727,7 +819,7 @@ function desenharAcoes(h) {
     }
     html += `</div>`;
   }
-  caixa.innerHTML = html;
+  caixa.innerHTML = html + blocoEditar(h);
 }
 
 async function chamar(corpo) {
@@ -791,6 +883,9 @@ $("folha-acoes").addEventListener("click", (e) => {
   e.stopPropagation();
   if (ajustes) {
     if (b.dataset.ajuste === "sol") return trocarSol();
+    if (b.dataset.ajuste === "push") return ativarAvisos();
+    if (b.dataset.ajuste === "push-testar") return testarAviso();
+    if (b.dataset.ajuste === "som") { ultimoAlerta = 0; return tocarAlerta("Novo agendamento. Thiago, terça às 15 horas."); }
     if (b.dataset.ajuste === "codigo") return pedirCodigo();
     if (b.dataset.ajuste === "copiar") {
       navigator.clipboard?.writeText(ajustes.codigo.replace("-", "")).then(() => { if (ajustes) { ajustes.copiado = true; desenharAjustes(); } }).catch(() => {});
@@ -819,6 +914,8 @@ $("folha-acoes").addEventListener("click", (e) => {
     return;
   }
   const h = dados.horarios.find((x) => x.id === aberto);
+  if (b.dataset.acao === "editar-cliente") { editando = true; desenharAcoes(h); $("ed-nome")?.focus(); return; }
+  if (b.dataset.acao === "salvar-cliente") return salvarCliente(h);
   if (b.dataset.acao === "abrir-reagendar") { reag = reag ? null : { data: null, horas: null, hora: null }; confirmando = ""; return desenharAcoes(h); }
   if (b.dataset.acao) return agir(b.dataset.acao);
   if (b.dataset.reagDia) return escolherDiaReagendar(b.dataset.reagDia);
@@ -1027,7 +1124,7 @@ function desenharDia() {
     for (let k = 0; k < span; k++) ocupada.add(linha + k);
     const passou = d < dados.hoje || (ehHoje && minutos(h.fim) <= dados.agoraMin);
     const cls = ["bloco", h.status === "finalizado" && "finalizado", passou && h.status === "marcado" && "passado", ehNovo(h) && "novo"].filter(Boolean).join(" ");
-    const sub = [h.servico, h.responsavel ? `dependente de ${h.responsavel}` : "", h.status === "finalizado" ? "pago" : ""].filter(Boolean).join(" · ");
+    const sub = [h.apelido, h.servico, h.responsavel ? `dependente de ${h.responsavel}` : "", h.status === "finalizado" ? "pago" : ""].filter(Boolean).join(" · ");
     partes.push(`<button class="${cls}" data-id="${esc(h.id)}" style="grid-row:${linha} / span ${span}"><strong>${esc(h.cliente)}</strong><em>${esc(sub)}</em></button>`);
   }
   for (const o of ocupacoesDoDia(d)) {
@@ -1059,7 +1156,7 @@ $("fechar-dia").onclick = fecharDia;
 $("dia-antes").onclick = () => { escolher(somar(escolhido, -1)); desenharDia(); };
 $("dia-depois").onclick = () => { escolher(somar(escolhido, 1)); desenharDia(); };
 
-function fechar() { $("veu").classList.remove("aberto"); $("folha").classList.remove("aberta"); aberto = null; confirmando = ""; reag = null; marcar = null; ocupAberta = null; pararAjustes(); }
+function fechar() { $("veu").classList.remove("aberto"); $("folha").classList.remove("aberta"); aberto = null; confirmando = ""; reag = null; marcar = null; ocupAberta = null; editando = false; pararAjustes(); }
 
 // ---------- engrenagem: liga/desliga da Sol e conexão do WhatsApp do Samuel ----------
 let ajustes = null; // { wpp, codigo, qr, pedindo, erro }
@@ -1079,12 +1176,13 @@ function abrirAjustes() {
   fechar();
   ajustes = { wpp: null, codigo: null, qr: null, pedindo: false, erro: "" };
   $("folha-nome").textContent = "Ajustes";
-  $("folha-sub").textContent = `${dados.salao.atendente} e WhatsApp`;
+  $("folha-sub").textContent = `Avisos, ${dados.salao.atendente} e WhatsApp`;
   $("folha-dados").innerHTML = "";
   $("folha-wpp").hidden = true;
   desenharAjustes();
   $("veu").classList.add("aberto"); $("folha").classList.add("aberta");
   lerWhatsapp();
+  lerAvisos();
 }
 function desenharAjustes() {
   if (!ajustes || !dados) return;
@@ -1120,7 +1218,29 @@ function desenharAjustes() {
         <p>Com esta tela aberta em outro celular, no WhatsApp do Samuel vá em <b>Aparelhos conectados</b> > <b>Conectar aparelho</b> e aponte a câmera.</p></details>`;
     }
   }
+  const pu = ajustes.push;
+  const ehIphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const instalado = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  let avisos;
+  if (!pu) avisos = `<div class="wpp-estado">Conferindo…</div>`;
+  else if (!pu.suportado) {
+    avisos = ehIphone && !instalado
+      ? `<div class="wpp-estado">Falta um passo no iPhone</div><p>No Safari, toque em <b>Compartilhar</b> e em <b>Adicionar à Tela de Início</b>. Depois abra o app pelo ícone e volte aqui.</p>`
+      : `<div class="wpp-estado">Este navegador não recebe aviso</div><p>Abra o app pelo Chrome (Android) ou pelo ícone na Tela de Início (iPhone).</p>`;
+  } else {
+    avisos = `<div class="wpp-estado ${pu.inscrito ? "ok" : ""}">${pu.inscrito ? "Ativado neste celular" : pu.permissao === "denied" ? "Bloqueado neste celular" : "Desativado neste celular"}</div>
+      ${pu.permissao === "denied" ? `<p>As notificações deste app foram bloqueadas. Libere em <b>Configurações do celular > Notificações</b> e volte aqui.</p>` : ""}
+      <button class="confirma-reagendar" data-ajuste="push" ${ajustes.pedindo ? "disabled" : ""}>${ajustes.pedindo === "push" ? "Ativando…" : pu.inscrito ? "Ativar de novo" : "Ativar avisos neste celular"}</button>
+      ${pu.inscrito ? `<button class="editar-nome" data-ajuste="push-testar" ${ajustes.pedindo ? "disabled" : ""}>${ajustes.pedindo === "push-testar" ? "Mandando…" : "📲 Mandar um aviso de teste"}</button>` : ""}`;
+  }
+  avisos += `<button class="editar-nome" data-ajuste="som">🔊 Ouvir o som do aviso</button>
+    ${ajustes.msgPush ? `<p>${esc(ajustes.msgPush)}</p>` : ""}
+    <p>Quando um cliente marca, remarca ou cancela, aparece a notificação no alto da tela${pu?.inscrito ? "" : " (depois de ativar)"}. Com o app aberto, toca também este som e a voz diz quem marcou.</p>`;
   $("folha-acoes").innerHTML = `
+    <div class="ajuste">
+      <h4>Aviso de agendamento</h4>
+      ${avisos}
+    </div>
     <div class="ajuste">
       <h4>Atendente</h4>
       <button class="chave-sol" role="switch" aria-checked="${ligada}" data-ajuste="sol" ${ajustes.pedindo ? "disabled" : ""}>
@@ -1180,6 +1300,73 @@ async function pedirCodigo() {
   } catch { if (ajustes) ajustes.erro = "Sem conexão. Tente de novo."; }
   if (ajustes) { ajustes.pedindo = false; desenharAjustes(); }
 }
+// ---------- aviso no celular (Web Push), 30/11 ----------
+const suportaPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    const m = e.data || {};
+    if (m.tipo === "aviso") { tocarAlerta(m.corpo ? `${m.titulo.replace(/^\W+/, "")}. ${m.corpo.split(" · ")[0]}.` : ""); versao = null; buscar(); }
+    if (m.tipo === "abrir" && /^\d{4}-\d{2}-\d{2}$/.test(m.dia || "")) escolher(m.dia);
+  });
+}
+function chaveEmBytes(b64) {
+  const s = atob(b64.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b64.length + 3) % 4));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+async function inscricaoAtual() {
+  const reg = await navigator.serviceWorker.getRegistration();
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+async function lerAvisos() {
+  const p = { suportado: suportaPush(), permissao: window.Notification?.permission, inscrito: false };
+  if (p.suportado) { try { p.inscrito = p.permissao === "granted" && !!(await inscricaoAtual()); } catch {} }
+  if (ajustes) { ajustes.push = p; desenharAjustes(); }
+}
+/** Pede a permissão, inscreve o celular no push e manda a inscrição para o servidor. */
+async function ativarAvisos() {
+  if (!ajustes || ajustes.pedindo) return;
+  ajustes.pedindo = "push"; ajustes.msgPush = ""; desenharAjustes();
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { ajustes.msgPush = "Sem a permissão de notificação o aviso não chega. Toque de novo e escolha Permitir."; return; }
+    const reg = await navigator.serviceWorker.register("sw.js");
+    await navigator.serviceWorker.ready;
+    const { publica } = await chamar({ acao: "push-chave" });
+    if (!publica) { ajustes.msgPush = "O servidor ainda não está pronto para avisos."; return; }
+    let sub = await reg.pushManager.getSubscription();
+    const chave = sub?.options?.applicationServerKey;
+    if (sub && chave && btoa(String.fromCharCode(...new Uint8Array(chave))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") !== publica) { await sub.unsubscribe(); sub = null; }
+    sub = sub || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveEmBytes(publica) });
+    const r = await chamar({ acao: "push-inscrever", inscricao: sub.toJSON(), aparelho: navigator.userAgent.slice(0, 80) });
+    ajustes.msgPush = r.ok ? "Pronto. Toque em \u201cMandar um aviso de teste\u201d para conferir." : (r.erro || "Não deu. Tente de novo.");
+  } catch (e) {
+    ajustes.msgPush = "Não consegui ativar neste celular. Tente de novo com o app aberto pelo ícone.";
+  } finally {
+    if (ajustes) { ajustes.pedindo = false; await lerAvisos(); }
+  }
+}
+async function testarAviso() {
+  if (!ajustes || ajustes.pedindo) return;
+  ajustes.pedindo = "push-testar"; ajustes.msgPush = ""; desenharAjustes();
+  try {
+    const r = await chamar({ acao: "push-testar" });
+    ajustes.msgPush = r.erro ? r.erro : r.entregues ? `Aviso enviado para ${r.entregues} ${r.entregues === 1 ? "aparelho" : "aparelhos"}. Ele aparece no alto da tela.` : "Nenhum aparelho recebeu. Toque em Ativar de novo.";
+  } catch {
+    ajustes.msgPush = "Sem conexão. Tente de novo.";
+  } finally {
+    if (ajustes) { ajustes.pedindo = false; desenharAjustes(); }
+  }
+}
+/** A cada abertura, manda de novo a inscrição (o celular pode ter trocado a dele). */
+async function renovarAviso() {
+  try {
+    if (!suportaPush() || Notification.permission !== "granted") return;
+    const sub = await inscricaoAtual();
+    if (sub) await chamar({ acao: "push-inscrever", inscricao: sub.toJSON(), aparelho: navigator.userAgent.slice(0, 80) });
+  } catch {}
+}
+
 async function trocarSol() {
   if (!ajustes || ajustes.pedindo) return;
   const ligar = dados.salao.solLigada === false;
@@ -1289,8 +1476,10 @@ async function comecar() {
 function iniciar() {
   $("entrada").hidden = true; $("app").hidden = false;
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
-  escolhido = escolhido || hoje;
+  const pedido = new URLSearchParams(location.search).get("d");
+  escolhido = escolhido || (/^\d{4}-\d{2}-\d{2}$/.test(pedido || "") ? pedido : hoje);
   buscar();
+  setTimeout(renovarAviso, 4000);
 }
 setInterval(() => { if (!document.hidden) buscar(); }, INTERVALO_MS);
 setInterval(() => {
