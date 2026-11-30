@@ -1229,7 +1229,7 @@ function desenharAjustes() {
       : `<div class="wpp-estado">Este navegador não recebe aviso</div><p>Abra o app pelo Chrome (Android) ou pelo ícone na Tela de Início (iPhone).</p>`;
   } else {
     avisos = `<div class="wpp-estado ${pu.inscrito ? "ok" : ""}">${pu.inscrito ? "Ativado neste celular" : pu.permissao === "denied" ? "Bloqueado neste celular" : "Desativado neste celular"}</div>
-      ${pu.permissao === "denied" ? `<p>As notificações deste app foram bloqueadas. Libere em <b>Configurações do celular > Notificações</b> e volte aqui.</p>` : ""}
+      ${pu.permissao === "denied" ? comoLiberar(ehIphone) : ""}
       <button class="confirma-reagendar" data-ajuste="push" ${ajustes.pedindo ? "disabled" : ""}>${ajustes.pedindo === "push" ? "Ativando…" : pu.inscrito ? "Ativar de novo" : "Ativar avisos neste celular"}</button>
       ${pu.inscrito ? `<button class="editar-nome" data-ajuste="push-testar" ${ajustes.pedindo ? "disabled" : ""}>${ajustes.pedindo === "push-testar" ? "Mandando…" : "📲 Mandar um aviso de teste"}</button>` : ""}`;
   }
@@ -1310,6 +1310,12 @@ if ("serviceWorker" in navigator) {
     if (m.tipo === "abrir" && /^\d{4}-\d{2}-\d{2}$/.test(m.dia || "")) escolher(m.dia);
   });
 }
+/** Passo a passo para desbloquear: depois de um "Bloquear", o celular não pergunta mais. */
+function comoLiberar(ehIphone) {
+  if (ehIphone) return `<p><b>Para liberar no iPhone:</b><br>1. Abra <b>Ajustes</b> > <b>Notificações</b>.<br>2. Toque no app da agenda e ligue <b>Permitir Notificações</b>.<br>3. Volte aqui e toque em Ativar.</p>`;
+  return `<p><b>Para liberar no Android:</b><br>1. Na tela inicial, toque e segure o ícone do app e toque em <b>ⓘ Informações do app</b>.<br>2. Toque em <b>Notificações</b> e ligue <b>Permitir</b>.<br>3. Volte aqui e toque em Ativar.</p>
+    <p>Se não achar assim: abra o <b>Chrome</b> > <b>⋮</b> > <b>Configurações</b> > <b>Configurações do site</b> > <b>Notificações</b>, toque em <b>digitalpressbr.github.io</b> e escolha <b>Permitir</b>.</p>`;
+}
 function chaveEmBytes(b64) {
   const s = atob(b64.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b64.length + 3) % 4));
   return Uint8Array.from(s, (c) => c.charCodeAt(0));
@@ -1328,8 +1334,14 @@ async function ativarAvisos() {
   if (!ajustes || ajustes.pedindo) return;
   ajustes.pedindo = "push"; ajustes.msgPush = ""; desenharAjustes();
   try {
+    const antes = Notification.permission;
     const perm = await Notification.requestPermission();
-    if (perm !== "granted") { ajustes.msgPush = "Sem a permissão de notificação o aviso não chega. Toque de novo e escolha Permitir."; return; }
+    if (perm === "denied") {
+      // Bloqueado antes: o celular não mostra mais a pergunta, só dá para liberar nas configurações.
+      ajustes.msgPush = antes === "denied" ? "O celular não pergunta de novo porque as notificações deste app estão bloqueadas. Siga os passos acima." : "Você escolheu Bloquear. Para liberar, siga os passos acima.";
+      return;
+    }
+    if (perm !== "granted") { ajustes.msgPush = "A pergunta foi fechada sem resposta. Toque de novo e escolha Permitir. Se nada aparecer, veja se surgiu um sininho riscado no alto ou embaixo da tela e toque nele."; return; }
     const reg = await navigator.serviceWorker.register("sw.js");
     await navigator.serviceWorker.ready;
     const { publica } = await chamar({ acao: "push-chave" });
