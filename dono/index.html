@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Agenda · Samuel Cabeleireiro</title>
 <!-- Número da versão: carimbado pelo scripts/publicar-pagina.mjs a cada publicação (não editar à mão). -->
-<meta name="versao" content="20261130-1336">
+<meta name="versao" content="20261130-1338">
 <script>(function(){var t=localStorage.getItem("dono-tema")==="claro"?"claro":"escuro";document.documentElement.dataset.tema=t;})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon-64.png">
@@ -266,7 +266,11 @@
   .chips button:disabled { opacity: .3; }
   .chips .nada { font-size: 13px; color: var(--prata-escura); padding: 8px 2px; }
   .confirma-reagendar { width: 100%; padding: 14px; border-radius: 12px; background: linear-gradient(180deg, var(--vermelho), var(--vermelho-escuro)); font-weight: 700; letter-spacing: .06em; margin-top: 6px; }
-  .folha { max-height: 88dvh; overflow-y: auto; }
+  /* Sempre sobra uma faixa do véu em cima (toque nela fecha) e há o botão Fechar fixo no alto da folha. */
+  .folha { max-height: calc(100dvh - 72px - env(safe-area-inset-top)); overflow-y: auto; overscroll-behavior: contain; }
+  .fechar-folha { position: sticky; top: 0; z-index: 3; display: flex; margin: -4px -8px 4px auto; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--borda); background: var(--sup); color: var(--branco); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .fechar-folha:active { transform: scale(.97); }
   .estado-final { padding: 12px; border-radius: 12px; background: #13261b; color: #8ff0bb; font-size: 13px; font-weight: 600; margin-bottom: 10px; text-align: center; }
   .estado-final.cancelado { background: #2a1416; color: #ff9a9e; }
   .grade-dia .vaga.toque { width: 100%; text-align: left; color: var(--fraco); }
@@ -441,6 +445,7 @@
 
 <div class="veu" id="veu"></div>
 <div class="folha" id="folha" role="dialog" aria-modal="true" aria-labelledby="folha-nome">
+  <button class="fechar-folha" id="fechar-folha" type="button" aria-label="Fechar">✕ Fechar</button>
   <div class="puxador"></div>
   <h3 id="folha-nome"></h3>
   <div class="sub" id="folha-sub"></div>
@@ -1182,7 +1187,9 @@ let ajustes = null; // { wpp, codigo, qr, pedindo, erro }
 let vigiaWpp = null;
 const ESPIAR_MS = 5000, ESPIAR_ATE_MS = 3 * 60000;
 function foneBonito(d) {
-  const n = String(d || "").replace(/^55/, "");
+  let n = String(d || "").replace(/^55/, "");
+  // O WhatsApp guarda celular de DDD 31+ sem o 9: mostra com o 9, como o Samuel conhece o número.
+  if (n.length === 10 && /[6-9]/.test(n[2])) n = n.slice(0, 2) + "9" + n.slice(2);
   return n.length === 11 ? `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}` : n.length === 10 ? `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}` : n;
 }
 function pararAjustes() { clearInterval(vigiaWpp); vigiaWpp = null; ajustes = null; }
@@ -1525,6 +1532,7 @@ document.addEventListener("click", (e) => {
   if (vaga) return abrirMarcar(escolhido, vaga.dataset.vaga);
 });
 $("veu").onclick = fechar;
+$("fechar-folha").onclick = fechar;
 $("antes").onclick = () => mover(-1);
 $("depois").onclick = () => mover(1);
 $("hoje").onclick = () => escolher(dados?.hoje || deData(new Date()));
