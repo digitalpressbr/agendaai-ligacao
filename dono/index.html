@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Agenda · Samuel Cabeleireiro</title>
 <!-- Número da versão: carimbado pelo scripts/publicar-pagina.mjs a cada publicação (não editar à mão). -->
-<meta name="versao" content="20261130-1339">
+<meta name="versao" content="20261130-1344">
 <script>(function(){var t=localStorage.getItem("dono-tema")==="claro"?"claro":"escuro";document.documentElement.dataset.tema=t;})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon-64.png">
@@ -573,12 +573,21 @@ function arquivoDoSom() {
 }
 function elementoDoSom() { if (!somEl) { somEl = new Audio(arquivoDoSom()); somEl.preload = "auto"; } return somEl; }
 /** O navegador só deixa tocar som depois de um toque na tela: o primeiro toque destrava. */
+// O iPhone só deixa tocar som e falar depois de um toque na tela, e volta a travar quando o app sai
+// do primeiro plano. Por isso libera o sino E a voz no primeiro toque, e de novo a cada volta ao app.
+let somLiberado = false;
 function destravarSom() {
+  if (somLiberado) return;
+  somLiberado = true;
   const a = elementoDoSom();
   a.muted = true;
   a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; });
+  if ("speechSynthesis" in window) {
+    try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "pt-BR"; speechSynthesis.speak(u); } catch {}
+  }
 }
-document.addEventListener("pointerdown", destravarSom, { once: true });
+for (const ev of ["pointerdown", "touchend", "click"]) document.addEventListener(ev, destravarSom, { passive: true });
+document.addEventListener("visibilitychange", () => { if (document.hidden) somLiberado = false; });
 function horaParaFala(hhmm) {
   const [h, m] = hhmm.split(":").map(Number);
   return m ? `${h} e ${m}` : `${h} horas`;
