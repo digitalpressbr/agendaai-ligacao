@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0e0e0f">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -46,6 +46,11 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--preto); color: var(--branco); font-family: var(--texto); }
+  /* iPhone (30/11/2026): a tela não pode correr para o lado. Campo com letra menor que 16px faz o
+     iPhone dar zoom ao tocar e a página fica desenquadrada; por isso todo campo tem 16px. */
+  html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior-x: none; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  @supports (overflow: clip) { html, body { overflow-x: clip; } }
+  input, select, textarea { font-size: 16px !important; max-width: 100%; box-sizing: border-box; }
   body {
     min-height: 100dvh;
     background:
@@ -1098,8 +1103,8 @@ async function liberarOcupacao() {
 }
 
 // ---------- dia inteiro, de meia em meia hora ----------
-function abrirDia() { $("tela-dia").classList.add("aberta"); desenharDia(); }
-function fecharDia() { $("tela-dia").classList.remove("aberta"); }
+function abrirDia() { $("tela-dia").classList.add("aberta"); desenharDia(); try { localStorage.setItem("dono-dia-aberto", String(Date.now())); } catch {} }
+function fecharDia() { $("tela-dia").classList.remove("aberta"); try { localStorage.removeItem("dono-dia-aberto"); } catch {} }
 function desenharDia() {
   if (!dados || !$("tela-dia").classList.contains("aberta")) return;
   const d = escolhido;
@@ -1333,6 +1338,8 @@ async function pedirCodigo() {
   if (ajustes) { ajustes.pedindo = false; desenharAjustes(); }
 }
 // ---------- aviso no celular (Web Push), 30/11 ----------
+// iPhone: ao fechar o teclado a página às vezes fica deslocada para o lado; volta para o lugar.
+document.addEventListener("focusout", () => setTimeout(() => { if (window.scrollX) window.scrollTo(0, window.scrollY); }, 80));
 const suportaPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -1429,6 +1436,8 @@ $("engrenagem").onclick = () => { if (dados) abrirAjustes(); };
 // ---------- navegação ----------
 function escolher(d) {
   escolhido = d;
+  // O iPhone às vezes recarrega o app ao voltar de outro (WhatsApp): o dia que estava aberto volta.
+  try { localStorage.setItem("dono-dia", JSON.stringify({ d, em: Date.now() })); } catch {}
   const { de, ate } = periodo();
   const mudouPeriodo = !dados || dados.dias[0].data > de || dados.dias[dados.dias.length - 1].data < ate;
   if (mudouPeriodo) { versao = null; buscar(); }
@@ -1521,7 +1530,12 @@ function iniciar() {
   $("entrada").hidden = true; $("app").hidden = false;
   const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
   const pedido = new URLSearchParams(location.search).get("d");
-  escolhido = escolhido || (/^\d{4}-\d{2}-\d{2}$/.test(pedido || "") ? pedido : hoje);
+  let ultimo = null;
+  try { const u = JSON.parse(localStorage.getItem("dono-dia") || "null"); if (u && Date.now() - u.em < 2 * 3600_000 && /^\d{4}-\d{2}-\d{2}$/.test(u.d)) ultimo = u.d; } catch {}
+  const diaAberto = Date.now() - Number(localStorage.getItem("dono-dia-aberto") || 0) < 2 * 3600_000;
+  escolhido = escolhido || (/^\d{4}-\d{2}-\d{2}$/.test(pedido || "") ? pedido : ultimo || hoje);
+  // Estava no dia inteiro quando o iPhone recarregou: volta nele (a tela se desenha quando os dados chegam).
+  if (ultimo && diaAberto) $("tela-dia").classList.add("aberta");
   buscar();
   setTimeout(renovarAviso, 4000);
 }
