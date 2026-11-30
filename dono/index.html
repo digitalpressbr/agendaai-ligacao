@@ -894,6 +894,7 @@ $("folha-acoes").addEventListener("click", (e) => {
     if (b.dataset.ajuste === "push-testar") return testarAviso();
     if (b.dataset.ajuste === "som") { ultimoAlerta = 0; return tocarAlerta("Novo agendamento. Thiago, terça às 15 horas."); }
     if (b.dataset.ajuste === "codigo") return pedirCodigo();
+    if (b.dataset.ajuste === "qr") return pedirCodigo(true);
     if (b.dataset.ajuste === "senha-abrir") { ajustes.senha = ajustes.senha ? null : {}; desenharAjustes(); $("se-atual")?.focus(); return; }
     if (b.dataset.ajuste === "senha-salvar") return trocarSenha();
     if (b.dataset.ajuste === "copiar") {
@@ -1214,8 +1215,9 @@ function desenharAjustes() {
         <input id="wpp-numero" inputmode="tel" autocomplete="off" maxlength="20" placeholder="(64) 9 0000-0000" value="${esc(salvo)}">
       </div>
       <button class="confirma-reagendar" data-ajuste="codigo" ${ajustes.pedindo ? "disabled" : ""}>${ajustes.pedindo === true ? "Gerando…" : ajustes.codigo || ajustes.qr ? "Gerar outro código" : "Gerar código"}</button>
+      <button class="editar-nome" data-ajuste="qr" ${ajustes.pedindo ? "disabled" : ""}>📷 Conectar por QR Code</button>
       ${ajustes.erro ? `<p class="erro">${esc(ajustes.erro)}</p>` : ""}`;
-    if (ajustes.codigo) {
+    if (ajustes.codigo && !ajustes.soQr) {
       wpp += `<button class="codigo-wpp" data-ajuste="copiar" aria-label="Copiar o código">${esc(ajustes.codigo)}<small>${ajustes.copiado ? "copiado ✓" : "toque para copiar"}</small></button>
         <ol class="passos">
           <li>No WhatsApp deste número, abra <b>Aparelhos conectados</b> (no ⋮ ou em Configurações).</li>
@@ -1224,7 +1226,7 @@ function desenharAjustes() {
         </ol>`;
     }
     if (ajustes.qr) {
-      wpp += `<details ${ajustes.codigo ? "" : "open"}><summary>Ou leia o QR Code de outro celular</summary>
+      wpp += `<details ${ajustes.codigo && !ajustes.soQr ? "" : "open"}><summary>${ajustes.soQr ? "QR Code (abra esta tela em outro celular)" : "Ou leia o QR Code de outro celular"}</summary>
         <img class="qr-wpp" src="${ajustes.qr}" alt="QR Code para conectar o WhatsApp">
         <p>Com esta tela aberta em outro celular, no WhatsApp do Samuel vá em <b>Aparelhos conectados</b> > <b>Conectar aparelho</b> e aponte a câmera.</p></details>`;
     }
@@ -1307,10 +1309,12 @@ async function lerWhatsapp() {
   guardarNumero();
   desenharAjustes();
 }
-async function pedirCodigo() {
+async function pedirCodigo(porQr = false) {
   if (!ajustes || ajustes.pedindo) return;
   guardarNumero();
-  const numero = (localStorage.getItem("dono-wpp-numero") || "").trim();
+  // QR Code: pedido sem número (o código de 8 letras não vem, só o QR, que se renova sozinho).
+  const numero = porQr ? "" : (localStorage.getItem("dono-wpp-numero") || "").trim();
+  ajustes.soQr = porQr;
   const deNovo = !!(ajustes.codigo || ajustes.qr);
   ajustes.pedindo = true; ajustes.erro = ""; desenharAjustes();
   try {
@@ -1324,8 +1328,17 @@ async function pedirCodigo() {
       if (numero && !r.codigo) ajustes.erro = "O código não veio. Leia o QR Code ou tente de novo.";
       clearInterval(vigiaWpp);
       const comeco = Date.now();
+      let ultimoQr = Date.now();
       vigiaWpp = setInterval(() => {
         if (!ajustes) return;
+        // O QR do WhatsApp vence em uns 40 s: renova a cada 30 s enquanto a tela está aberta.
+        if (ajustes.soQr && ajustes.qr && Date.now() - ultimoQr > 30_000 && !document.hidden) {
+          ultimoQr = Date.now();
+          chamar({ acao: "whatsapp-conectar", numero: "", deNovo: false }).then((n) => {
+            if (ajustes && ajustes.soQr && n.qr) { ajustes.qr = n.qr; desenharAjustes(); }
+            if (ajustes && n.situacao === "conectado") { ajustes.wpp = n; ajustes.qr = null; desenharAjustes(); }
+          }).catch(() => {});
+        }
         if (Date.now() - comeco > ESPIAR_ATE_MS) {
           clearInterval(vigiaWpp); vigiaWpp = null;
           ajustes.codigo = null; ajustes.qr = null; ajustes.erro = "O código venceu. Gere outro.";
