@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Agenda · Samuel Cabeleireiro</title>
 <!-- Número da versão: carimbado pelo scripts/publicar-pagina.mjs a cada publicação (não editar à mão). -->
-<meta name="versao" content="20261201-1451">
+<meta name="versao" content="20261201-1751">
 <script>(function(){var t=localStorage.getItem("dono-tema")==="claro"?"claro":"escuro";document.documentElement.dataset.tema=t;})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon-64.png">
@@ -1486,7 +1486,8 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
   navigator.serviceWorker.addEventListener("message", (e) => {
     const m = e.data || {};
-    if (m.tipo === "aviso") { tocarAlerta(m.corpo ? `${m.titulo.replace(/^\W+/, "")}. ${m.corpo.split(" · ")[0]}.` : ""); versao = null; buscar(); }
+    // Cliente chamou: fala "Samuel, o fulano precisa falar com você" (01/12/2026).
+    if (m.tipo === "aviso") { tocarAlerta(/^Samuel,/.test(m.corpo || "") ? m.corpo.split(". ")[0] + "." : m.corpo ? `${m.titulo.replace(/^\W+/, "")}. ${m.corpo.split(" · ")[0]}.` : ""); versao = null; buscar(); }
     if (m.tipo === "abrir" && /^\d{4}-\d{2}-\d{2}$/.test(m.dia || "")) escolher(m.dia);
   });
 }
