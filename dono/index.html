@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Agenda · Samuel Cabeleireiro</title>
 <!-- Número da versão: carimbado pelo scripts/publicar-pagina.mjs a cada publicação (não editar à mão). -->
-<meta name="versao" content="20261130-1539">
+<meta name="versao" content="20261201-1447">
 <script>(function(){var t=localStorage.getItem("dono-tema")==="claro"?"claro":"escuro";document.documentElement.dataset.tema=t;})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon-64.png">
@@ -276,6 +276,12 @@
   .grade-dia .vaga.toque { width: 100%; text-align: left; color: var(--fraco); }
   .grade-dia .vaga.toque::after { content: "+ agendar · ocupar"; margin-left: auto; padding-right: 12px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--vermelho-brilho); opacity: .85; }
   .grade-dia .vaga.toque:active { background: rgba(200,19,26,.14); }
+  /* Pé do cabelo (01/12/2026): não ocupa o horário; fica estreito à esquerda e o resto da linha segue livre. */
+  .grade-dia .bloco.encaixe { justify-self: start; width: calc(36% - 4px); z-index: 2; border-style: dashed; padding: 6px 10px; }
+  .grade-dia .bloco.encaixe::before { background: var(--prata-escura); }
+  .grade-dia .lado { margin-left: 36%; }
+  .grade-dia .vaga.toque.lado::after { content: "+ agendar"; }
+  .horario.encaixe .valor b { font-size: 13px; color: var(--prata-escura); }
   .marcar label { display: block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--prata-escura); font-weight: 600; margin: 16px 0 6px; }
   .marcar input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--borda); background: var(--sup); color: var(--branco); font: inherit; font-size: 16px; }
   .marcar input:focus { outline: none; border-color: var(--vermelho); }
@@ -748,13 +754,14 @@ function desenharLista() {
     if (h.status === "marcado" && cursor !== null && ini - cursor >= dados.salao.gradeMin && !(d < dados.hoje)) {
       partes.push(`<div class="livre">livre ${horaFalada(paraHHMM(cursor))} às ${horaFalada(h.inicio)}</div>`);
     }
-    if (h.status === "marcado") cursor = Math.max(cursor ?? 0, minutos(h.fim));
-    const cls = ["horario", h.status === "cancelado" && "cancelado", h.status === "finalizado" && "finalizado", passou(h) && h.status === "marcado" && "passado", ehNovo(h) && "novo"].filter(Boolean).join(" ");
+    // Pé do cabelo não ocupa: o livre continua a partir da hora dele.
+    if (h.status === "marcado") cursor = h.naoOcupa ? Math.max(cursor ?? ini, ini) :Math.max(cursor ?? 0, minutos(h.fim));
+    const cls = ["horario", h.naoOcupa && "encaixe", h.status === "cancelado" && "cancelado", h.status === "finalizado" && "finalizado", passou(h) && h.status === "marcado" && "passado", ehNovo(h) && "novo"].filter(Boolean).join(" ");
     const sub = (h.apelido ? `<span class="apelido">${esc(h.apelido)}</span> · ` : "") + (h.responsavel ? `<span class="dep">dependente de ${esc(h.responsavel)}</span> · ${esc(h.servico)}` : esc(h.servico));
     partes.push(`<button class="${cls}" data-id="${esc(h.id)}">
       <div class="hora">${h.inicio}<small>até ${h.fim}</small></div>
       <div class="quem"><strong>${esc(h.cliente)}${ehNovo(h) ? '<span class="etiqueta nova">NOVO</span>' : ""}${h.status === "cancelado" ? '<span class="etiqueta cancelada">CANCELADO</span>' : ""}${h.status === "finalizado" ? '<span class="etiqueta finalizada">PAGO</span>' : ""}</strong><em>${sub}</em></div>
-      <div class="valor"><b>${reais(h.preco)}</b><div class="origem">${ICONES[h.origem] || ""}</div></div></button>`);
+      <div class="valor"><b>${h.preco > 0 ? reais(h.preco) : "sem valor"}</b><div class="origem">${ICONES[h.origem] || ""}</div></div></button>`);
   }
   if (cursor !== null && fimExp !== null && fimExp - cursor >= dados.salao.gradeMin && d >= dados.hoje) {
     partes.push(`<div class="livre">livre ${horaFalada(paraHHMM(cursor))} às ${horaFalada(paraHHMM(fimExp))}</div>`);
@@ -782,7 +789,7 @@ function abrir(id) {
   const linhas = [
     h.apelido && ["Apelido", `<b>${esc(h.apelido)}</b>`],
     ["Serviço", esc(h.servico)],
-    ["Valor", reais(h.preco)],
+    ["Valor", h.preco > 0 ? reais(h.preco) : "sem valor"],
     h.responsavel && ["Marcado por", esc(h.responsavel) + " (responsável)"],
     h.telefone && ["Telefone", esc(h.telefone)],
     ["Como marcou", NOMES_ORIGEM[h.origem] || h.origem],
@@ -966,13 +973,14 @@ $("folha-acoes").addEventListener("click", (e) => {
 let marcar = null; // { data, inicio, servicoId }
 
 /** O serviço cabe a partir desse horário? Corte + barba precisa dos dois horários seguidos livres. */
-function cabe(data, inicio, duracao) {
+function cabe(data, inicio, duracao, naoOcupa = false) {
   const info = infoDia(data);
   if (!info?.expediente.length) return false;
   const ini = minutos(inicio), fim = ini + duracao;
   const faixa = info.expediente.find(([a, b]) => ini >= minutos(a) && fim <= minutos(b));
   if (!faixa) return false;
-  return !doDia(data).some((h) => h.status === "marcado" && minutos(h.inicio) < fim && ini < minutos(h.fim))
+  // Pé do cabelo (naoOcupa) não tira o horário de outro serviço; só de outro pé do cabelo.
+  return !doDia(data).some((h) => h.status === "marcado" && (naoOcupa || !h.naoOcupa) && minutos(h.inicio) < fim && ini < minutos(h.fim))
     && !ocupacoesDoDia(data).some((o) => minutos(o.inicio) < fim && ini < minutos(o.fim));
 }
 function ocupacoesDoDia(data) { return (dados?.ocupacoes || []).filter((o) => o.data === data); }
@@ -992,7 +1000,7 @@ function finsPossiveis(data, inicio) {
 
 function abrirMarcar(data, inicio) {
   fechar();
-  const servicos = (dados.servicos || []).map((sv) => ({ ...sv, cabe: cabe(data, inicio, sv.duracaoMin) }));
+  const servicos = (dados.servicos || []).map((sv) => ({ ...sv, cabe: cabe(data, inicio, sv.duracaoMin, sv.naoOcupa) }));
   const fins = finsPossiveis(data, inicio);
   marcar = { data, inicio, servicoId: (servicos.find((sv) => sv.cabe) || {}).id || null, modo: "agendar", fim: fins[0] || null };
   $("folha-nome").textContent = `Às ${horaFalada(inicio)}`;
@@ -1017,7 +1025,11 @@ function abrirMarcar(data, inicio) {
     <div class="sugestoes" id="marcar-sugestoes"></div>
     <label>Serviço</label>
     <div class="servicos">${servicos.map((sv) => `<button data-servico="${esc(sv.id)}" aria-pressed="${sv.id === marcar.servicoId}" ${sv.cabe ? "" : "disabled"}>
-      ${esc(sv.nome)}<small>${sv.cabe ? `${sv.duracaoMin} min · ${reais(sv.preco)}` : "não cabe aqui"}</small></button>`).join("")}</div>
+      ${esc(sv.nome)}<small>${sv.cabe ? (sv.naoOcupa ? "rapidinho · sem valor" : `${sv.duracaoMin} min · ${reais(sv.preco)}`) : "não cabe aqui"}</small></button>`).join("")}</div>
+    <div id="marcar-valor-caixa" hidden>
+      <label for="marcar-valor">Valor (opcional)</label>
+      <input id="marcar-valor" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="Em branco = sem valor">
+    </div>
     <label for="marcar-fone">WhatsApp (opcional)</label>
     <input id="marcar-fone" inputmode="tel" autocomplete="off" maxlength="20" placeholder="(64) 9 0000-0000">
     <div class="confere-numero" id="marcar-confere" hidden></div>
@@ -1061,6 +1073,8 @@ function textoDoMarcar() {
   const b = document.querySelector('#folha-acoes [data-acao="agendar"]');
   if (!b || !marcar) return;
   const sv = (dados.servicos || []).find((x) => x.id === marcar.servicoId);
+  const caixaValor = $("marcar-valor-caixa");
+  if (caixaValor) caixaValor.hidden = !(sv && sv.preco === 0);
   b.disabled = !sv;
   b.textContent = sv ? `Agendar ${horaFalada(marcar.inicio)} às ${horaFalada(paraHHMM(minutos(marcar.inicio) + sv.duracaoMin))}` : "Nenhum serviço cabe aqui";
 }
@@ -1072,6 +1086,9 @@ async function confirmarMarcar() {
   agindo = true;
   document.querySelectorAll("#folha-acoes button").forEach((b) => (b.disabled = true));
   const pedido = { acao: "agendar", nome, telefone: $("marcar-fone").value.trim(), servicoId: marcar.servicoId, data: marcar.data, inicio: marcar.inicio };
+  const svEscolhido = (dados.servicos || []).find((x) => x.id === marcar.servicoId);
+  const valor = Number(($("marcar-valor")?.value || "").replace(/[^\d,.]/g, "").replace(",", "."));
+  if (svEscolhido && svEscolhido.preco === 0 && valor > 0) pedido.preco = valor;
   try {
     const r = await chamar(pedido);
     if (r.ok) { fechar(); avisar("Agendado", r.resumo); navigator.vibrate?.(40); }
@@ -1183,13 +1200,22 @@ function desenharDia() {
   const ehHoje = d === dados.hoje;
   // horários: ocupam as linhas da duração deles
   const lista = doDia(d).filter((h) => h.status !== "cancelado");
+  // Pé do cabelo: fica estreito à esquerda da linha e não ocupa; o resto da linha vai para o lado.
+  const linhaDe = (hhmm) => Math.floor((minutos(hhmm) - ini) / g) + 1;
+  const comEncaixe = new Set(lista.filter((h) => h.naoOcupa).map((h) => linhaDe(h.inicio)));
   for (const h of lista) {
-    const linha = Math.floor((minutos(h.inicio) - ini) / g) + 1;
+    const linha = linhaDe(h.inicio);
     const span = Math.max(1, Math.round((minutos(h.fim) - minutos(h.inicio)) / g));
     if (linha < 1 || linha > linhas) continue;
+    if (h.naoOcupa) {
+      const cls = ["bloco encaixe", h.status === "finalizado" && "finalizado", ehNovo(h) && "novo"].filter(Boolean).join(" ");
+      partes.push(`<button class="${cls}" data-id="${esc(h.id)}" style="grid-row:${linha}"><strong>${esc(h.cliente)}</strong><em>${esc(h.servico)}</em></button>`);
+      continue;
+    }
+    const lado = Array.from({ length: span }, (_, k) => linha + k).some((x) => comEncaixe.has(x)) ? " lado" : "";
     for (let k = 0; k < span; k++) ocupada.add(linha + k);
     const passou = d < dados.hoje || (ehHoje && minutos(h.fim) <= dados.agoraMin);
-    const cls = ["bloco", h.status === "finalizado" && "finalizado", passou && h.status === "marcado" && "passado", ehNovo(h) && "novo"].filter(Boolean).join(" ");
+    const cls = ["bloco", h.status === "finalizado" && "finalizado", passou && h.status === "marcado" && "passado", ehNovo(h) && "novo"].filter(Boolean).join(" ") + lado;
     const sub = [h.apelido, h.servico, h.responsavel ? `dependente de ${h.responsavel}` : "", h.status === "finalizado" ? "pago" : ""].filter(Boolean).join(" · ");
     partes.push(`<button class="${cls}" data-id="${esc(h.id)}" style="grid-row:${linha} / span ${span}"><strong>${esc(h.cliente)}</strong><em>${esc(sub)}</em></button>`);
   }
@@ -1208,8 +1234,8 @@ function desenharDia() {
     if (!dentro(m)) { partes.push(`<div class="intervalo" style="grid-row:${i}">intervalo</div>`); continue; }
     const podeMarcar = d > dados.hoje || (ehHoje && m + g > dados.agoraMin);
     partes.push(podeMarcar
-      ? `<button class="vaga toque" data-vaga="${hh}" style="grid-row:${i}" aria-label="Agendar ou ocupar às ${horaFalada(hh)}">livre</button>`
-      : `<div class="vaga" style="grid-row:${i}">livre</div>`);
+      ? `<button class="vaga toque${comEncaixe.has(i) ? " lado" : ""}" data-vaga="${hh}" style="grid-row:${i}" aria-label="Agendar ou ocupar às ${horaFalada(hh)}">livre</button>`
+      : `<div class="vaga${comEncaixe.has(i) ? " lado" : ""}" style="grid-row:${i}">livre</div>`);
   }
   if (ehHoje && dados.agoraMin >= ini && dados.agoraMin < fim) {
     const pos = ((dados.agoraMin - ini) / g) * 54;
