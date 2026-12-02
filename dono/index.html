@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Agenda · Samuel Cabeleireiro</title>
 <!-- Número da versão: carimbado pelo scripts/publicar-pagina.mjs a cada publicação (não editar à mão). -->
-<meta name="versao" content="20261201-1751">
+<meta name="versao" content="20261202-0654">
 <script>(function(){var t=localStorage.getItem("dono-tema")==="claro"?"claro":"escuro";document.documentElement.dataset.tema=t;})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon-64.png">
@@ -379,6 +379,80 @@
   .ajuste details { margin-top: 14px; font-size: 13px; color: var(--prata); }
   .ajuste summary { cursor: pointer; font-weight: 700; color: var(--branco); }
   .qr-wpp { display: block; width: min(64vw, 240px); margin: 12px auto 4px; padding: 10px; border-radius: 12px; background: #fff; }
+  /* ---------- desempenho do salão (02/12/2026) ---------- */
+  .botoes-dia { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 18px 0; }
+  .botoes-dia .ver-dia { margin: 0; width: 100%; letter-spacing: .08em; display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .cartao-num.dinheiro { cursor: pointer; }
+  .caixa { padding: 14px 16px 0; max-width: 560px; margin: 0 auto; }
+  .escalas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 13px; background: var(--preto-2); border: 1px solid var(--linha); }
+  .escalas button { padding: 11px 0; border-radius: 10px; font-weight: 700; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--prata-escura); }
+  .escalas button[aria-pressed="true"] { background: linear-gradient(180deg, var(--vermelho), var(--vermelho-escuro)); color: #fff; }
+  .cx-periodo { display: flex; align-items: center; gap: 10px; margin: 18px 0 0; }
+  .cx-periodo > div { flex: 1; text-align: center; }
+  .cx-periodo b { display: block; font-family: var(--display); font-weight: 800; font-size: 26px; letter-spacing: .02em; text-transform: uppercase; line-height: 1; }
+  .cx-periodo small { font-size: 12px; color: var(--prata-escura); }
+  .seta-cx { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--linha); background: var(--preto-2); display: grid; place-items: center; color: var(--prata); }
+  .seta-cx:disabled { opacity: .25; }
+  .cx-total { text-align: center; padding: 16px 6px 4px; }
+  .cx-total small { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--prata-escura); font-weight: 700; }
+  .cx-total .grande { display: block; font-family: var(--display); font-weight: 800; font-size: 66px; line-height: .95; margin: 4px 0 10px;
+    background: linear-gradient(180deg, #fff, #a9abaf); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  [data-tema="claro"] .cx-total .grande { background: linear-gradient(180deg, #17171a, #5b5c61); -webkit-background-clip: text; background-clip: text; }
+  .cx-comp { display: inline-block; padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 700; line-height: 1.35; }
+  .cx-comp.sobe { background: rgba(47,191,113,.14); color: #5fe39a; }
+  .cx-comp.desce { background: rgba(255,42,49,.13); color: var(--vermelho-texto); }
+  .cx-comp.neutro { background: var(--preto-3); color: var(--prata); font-weight: 600; font-size: 12px; }
+  [data-tema="claro"] .cx-comp.sobe { background: #e2f4ea; color: #16703e; }
+  .cx-prev { display: block; margin-top: 9px; font-size: 12px; color: var(--prata); }
+  .cx-prev i { display: inline-block; width: 11px; height: 11px; border: 1px dashed var(--prata-escura); vertical-align: -1px; margin-right: 5px;
+    background: repeating-linear-gradient(135deg, transparent 0 2px, var(--prata-escura) 2px 3px); }
+  .cx-grafico { --vao: 6px; display: flex; align-items: stretch; gap: var(--vao); height: 200px; margin-top: 20px; padding: 30px 2px 0; border-bottom: 1px solid var(--borda-2); }
+  .cx-grafico.denso { --vao: 3px; }
+  .cx-barra { flex: 1; min-width: 0; position: relative; padding: 0; }
+  .cx-barra .pilha { position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); display: flex; flex-direction: column-reverse; border-radius: 6px 6px 2px 2px; overflow: hidden;
+    transform-origin: bottom; animation: crescer .7s cubic-bezier(.2,.9,.3,1) both; animation-delay: calc(var(--i) * 22ms); }
+  .cx-grafico.denso .pilha { border-radius: 3px 3px 1px 1px; }
+  .cx-barra .feito { flex: none; background: linear-gradient(180deg, var(--prata), var(--prata-escura)); }
+  .cx-barra .prev { flex: none; border: 1px dashed var(--prata-escura); border-bottom: 0; background: repeating-linear-gradient(135deg, transparent 0 4px, rgba(141,143,147,.45) 4px 6px); }
+  .cx-barra .feito + .prev { border-radius: 0; }
+  .cx-barra.melhor .feito { background: linear-gradient(180deg, var(--vermelho-brilho), var(--vermelho-escuro)); box-shadow: 0 0 18px rgba(255,42,49,.45); }
+  .cx-barra .valor { position: absolute; left: -12px; right: -12px; bottom: calc(var(--h) + 5px); text-align: center; font-family: var(--display); font-weight: 700; font-size: 13px; color: var(--prata); white-space: nowrap; }
+  .cx-barra.melhor .valor { color: var(--vermelho-brilho); }
+  .cx-barra.melhor .valor::before { content: "★ "; }
+  .cx-barra .fantasma { position: absolute; left: -2px; right: -2px; bottom: var(--f); border-top: 2px dotted var(--prata); opacity: .7; }
+  .cx-barra.toque .pilha { outline: 2px solid var(--branco); outline-offset: 2px; }
+  .cx-rotulos { display: flex; gap: var(--vao, 6px); margin-top: 7px; padding: 0 2px; }
+  .cx-rotulos.denso { --vao: 3px; }
+  .cx-rotulos span { flex: 1; min-width: 0; text-align: center; font-size: 10px; font-weight: 700; letter-spacing: .04em; color: var(--prata-escura); line-height: 1.25; }
+  .cx-rotulos span small { display: block; font-family: var(--display); font-size: 14px; color: var(--prata); letter-spacing: 0; }
+  .cx-rotulos span.hoje-r, .cx-rotulos span.hoje-r small { color: var(--vermelho-brilho); }
+  .cx-legenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 11px; color: var(--prata-escura); }
+  .cx-legenda i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+  .cx-legenda .l-feito { background: linear-gradient(180deg, var(--prata), var(--prata-escura)); }
+  .cx-legenda .l-melhor { background: var(--vermelho); }
+  .cx-legenda .l-prev { border: 1px dashed var(--prata-escura); background: repeating-linear-gradient(135deg, transparent 0 2px, var(--prata-escura) 2px 3px); }
+  .cx-legenda .l-fantasma { width: 14px; height: 0; border-top: 2px dotted var(--prata); border-radius: 0; vertical-align: 3px; }
+  .cx-detalhe { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--sup); border: 1px solid var(--borda); font-size: 14px; line-height: 1.45; color: var(--prata); }
+  .cx-detalhe b { color: var(--branco); }
+  .cx-numeros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .cx-numeros .cartao-num b { font-size: 24px; }
+  .cx-numeros .cartao-num small { letter-spacing: .06em; white-space: nowrap; }
+  .cx-bloco { margin-top: 16px; padding: 16px; border-radius: 16px; border: 1px solid var(--borda); background: var(--sup); }
+  .cx-bloco h4 { margin: 0 0 2px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--prata-escura); font-weight: 600; }
+  .cx-bloco > p { margin: 4px 0 0; font-size: 12px; color: var(--fraco); }
+  .cx-linha { display: grid; grid-template-columns: 92px 1fr auto; align-items: center; gap: 10px; margin-top: 12px; font-size: 13px; }
+  .cx-linha > span:first-child { font-weight: 700; color: var(--branco); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cx-linha .trilho { height: 10px; border-radius: 999px; background: var(--preto-3); overflow: hidden; }
+  .cx-linha .trilho i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--prata-escura), var(--prata)); transform-origin: left; animation: esticar .7s cubic-bezier(.2,.9,.3,1) both; }
+  .cx-linha.primeiro .trilho i { background: linear-gradient(90deg, var(--vermelho-escuro), var(--vermelho-brilho)); }
+  .cx-linha.primeiro > span:first-child::before { content: "★ "; color: var(--vermelho-brilho); }
+  .cx-linha .num { text-align: right; font-weight: 700; color: var(--branco); white-space: nowrap; }
+  .cx-linha .num small { display: block; font-weight: 500; font-size: 11px; color: var(--prata-escura); }
+  .cx-vazio { margin-top: 18px; text-align: center; font-size: 14px; color: var(--prata); line-height: 1.5; }
+  .cx-vazio b { display: block; font-family: var(--script); font-weight: 400; font-size: 30px; color: var(--prata); }
+  .cx-nota { font-size: 11px; line-height: 1.55; color: var(--fraco); margin: 16px 2px 0; }
+  @keyframes crescer { from { transform: scaleY(0); } }
+  @keyframes esticar { from { transform: scaleX(0); } }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
@@ -438,7 +512,7 @@
       <div class="cartao-num dinheiro"><b id="n-valor">R$ 0</b><small>previsto</small></div>
       <div class="cartao-num"><b id="n-proximo">—</b><small id="n-proximo-rot">próximo</small></div>
     </div>
-    <button class="ver-dia" id="ver-dia">Ver o dia inteiro</button>
+    <div class="botoes-dia"><button class="ver-dia" id="ver-dia">Ver o dia inteiro</button><button class="ver-dia" id="ver-caixa"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Desempenho</button></div>
     <div id="esperas"></div>
     <div class="lista" id="lista"></div>
     <button class="sair" id="sair" type="button">Sair do app</button>
@@ -454,6 +528,27 @@
     <button class="seta" id="fechar-dia" aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="grade-dia" id="grade-dia"></div>
+</section>
+
+<!-- desempenho do salão (02/12/2026): quanto entrou por dia, semana, mês e ano -->
+<section class="tela-dia" id="tela-caixa" aria-label="Desempenho do salão">
+  <div class="cab-dia">
+    <h2>Desempenho<small>Quanto entrou no salão</small></h2>
+    <button class="seta" id="fechar-caixa" aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="caixa">
+    <div class="escalas" role="group" aria-label="Ver por">
+      <button data-escala="semana" aria-pressed="true">Semana</button>
+      <button data-escala="mes" aria-pressed="false">Mês</button>
+      <button data-escala="ano" aria-pressed="false">Ano</button>
+    </div>
+    <div class="cx-periodo">
+      <button class="seta-cx" id="cx-antes" aria-label="Período anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div><b id="cx-titulo">—</b><small id="cx-datas"></small></div>
+      <button class="seta-cx" id="cx-depois" aria-label="Próximo período"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div id="cx-corpo"><div class="cx-vazio"><b>Um instante</b>Somando os atendimentos…</div></div>
+  </div>
 </section>
 
 <div class="veu" id="veu"></div>
@@ -553,7 +648,7 @@ async function buscar() {
     $("vivo").classList.remove("parado");
     acharNovos(novo.horarios);
     if (novo.versao !== versao || !dados || novo.hoje !== dados.hoje || (dados && (dados.dias[0].data !== novo.dias[0].data))) {
-      versao = novo.versao; dados = novo; desenhar(); pontoDaSol();
+      versao = novo.versao; dados = novo; desenhar(); pontoDaSol(); if (caixaAberta()) buscarCaixa();
     } else { dados.agoraMin = novo.agoraMin; desenharLista(); }
     desenharDia();
   } catch (e) {
@@ -1244,6 +1339,247 @@ function desenharDia() {
   }
   $("grade-dia").innerHTML = partes.join("");
 }
+// ---------- desempenho do salão (02/12/2026) ----------
+// O servidor manda o histórico junto por dia e serviço (atendido ou previsto); aqui só soma por período.
+const MESES_CURTOS = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+const cx = { dados: null, escala: localStorage.getItem("dono-cx-escala") || "semana", ref: null, toque: null, carregando: false, erro: "" };
+const primeiraMaiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const ddmm = (s) => s.slice(8, 10) + "/" + s.slice(5, 7);
+const fimDoMes = (s) => somar(primeiroDoMes(somar(primeiroDoMes(s), 32)), -1);
+const difDias = (a, b) => Math.round((paraData(b) - paraData(a)) / 86400000);
+const curto = (v) => v >= 1000 ? (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil" : String(Math.round(v));
+const caixaAberta = () => $("tela-caixa").classList.contains("aberta");
+
+function periodoCx(escala, ref) {
+  if (escala === "semana") { const de = segundaDa(ref); return { de, ate: somar(de, 6) }; }
+  if (escala === "mes") { const de = primeiroDoMes(ref); return { de, ate: fimDoMes(de) }; }
+  const y = ref.slice(0, 4);
+  return { de: `${y}-01-01`, ate: `${y}-12-31` };
+}
+function refVizinha(escala, ref, n) {
+  if (escala === "semana") return somar(segundaDa(ref), 7 * n);
+  if (escala === "mes") { let d = primeiroDoMes(ref); for (let i = 0; i < Math.abs(n); i++) d = primeiroDoMes(n > 0 ? somar(d, 32) : somar(d, -1)); return d; }
+  return `${Number(ref.slice(0, 4)) + n}-01-01`;
+}
+function somaCx(de, ate) {
+  const r = { entrou: 0, previsto: 0, qtd: 0, qtdPrev: 0 };
+  for (const l of cx.dados.linhas) {
+    if (l.data < de || l.data > ate) continue;
+    if (l.feito) { r.entrou += l.valor; r.qtd += l.qtd; } else { r.previsto += l.valor; r.qtdPrev += l.qtd; }
+  }
+  return r;
+}
+// Como se fala de cada período: "a semana passada", "o mês passado", "o ano passado".
+const FALA = {
+  semana: { art: "a", passado: "semana passada", anterior: "semana anterior", ate: "domingo", inteiro: "uma semana inteira" },
+  mes: { art: "o", passado: "mês passado", anterior: "mês anterior", ate: "o fim do mês", inteiro: "um mês inteiro" },
+  ano: { art: "o", passado: "ano passado", anterior: "ano anterior", ate: "o fim do ano", inteiro: "um ano inteiro" },
+};
+
+function barrasCx(escala, de, ate, hoje) {
+  if (escala === "ano") {
+    return MESES_CURTOS.map((rot, m) => {
+      const md = `${de.slice(0, 4)}-${String(m + 1).padStart(2, "0")}-01`, mate = fimDoMes(md);
+      const py = String(Number(md.slice(0, 4)) - 1) + md.slice(4), antes = somaCx(py, fimDoMes(py));
+      return { de: md, ate: mate, rot, sub: "", hoje: hoje >= md && hoje <= mate, anoPassado: antes.entrou, ...somaCx(md, mate) };
+    });
+  }
+  return Array.from({ length: difDias(de, ate) + 1 }, (_, i) => {
+    const d = somar(de, i), num = Number(d.slice(8, 10));
+    const rot = escala === "semana" ? DIAS_CURTOS[diaSemana(d)] : (num === 1 || num % 5 === 0 ? String(num) : "");
+    return { de: d, ate: d, rot, sub: escala === "semana" ? String(num) : "", hoje: d === hoje, ...somaCx(d, d) };
+  });
+}
+
+function tituloCx(escala, de, ate, hoje) {
+  const atual = hoje >= de && hoje <= ate;
+  if (escala === "semana") {
+    const passada = segundaDa(somar(hoje, -7)) === de, proxima = segundaDa(somar(hoje, 7)) === de;
+    return { titulo: atual ? "Esta semana" : passada ? "Semana passada" : proxima ? "Próxima semana" : `Semana de ${ddmm(de)}`, datas: `${ddmm(de)} a ${ddmm(ate)}` };
+  }
+  if (escala === "mes") {
+    const nome = primeiraMaiuscula(MESES[Number(de.slice(5, 7)) - 1]);
+    return { titulo: atual ? "Este mês" : nome, datas: `${nome} de ${de.slice(0, 4)}` };
+  }
+  return { titulo: de.slice(0, 4), datas: atual ? "Este ano, mês a mês" : "Mês a mês" };
+}
+
+function comparacaoCx(escala, de, ate, hoje) {
+  const f = FALA[escala], ant = periodoCx(escala, refVizinha(escala, de, -1));
+  const inicio = cx.dados.inicio;
+  // Sem o período anterior inteiro no app, a comparação engana: avisa quando ela vai aparecer.
+  if (!inicio || inicio > ant.de) return { classe: "neutro", texto: `A comparação com ${f.art} ${f.passado} aparece quando o app tiver ${f.inteiro} de uso.` };
+  const atual = hoje >= de && hoje <= ate;
+  // Período em andamento: compara até o mesmo ponto do anterior (terça com terça, dia 10 com dia 10).
+  const fimAgora = atual ? hoje : ate;
+  const fimAntes = atual ? (somar(ant.de, difDias(de, hoje)) > ant.ate ? ant.ate : somar(ant.de, difDias(de, hoje))) : ant.ate;
+  const agora = somaCx(de, fimAgora).entrou, antes = somaCx(ant.de, fimAntes).entrou;
+  const nome = atual ? f.passado : f.anterior;
+  const ponto = atual && escala !== "ano" ? (escala === "semana" ? ` até ${DIAS[diaSemana(hoje)]}` : ` até o dia ${Number(hoje.slice(8, 10))}`) : atual ? " até hoje" : "";
+  if (antes <= 0 && agora <= 0) return { classe: "neutro", texto: `Sem atendimento neste período nem n${f.art} ${nome}.` };
+  if (antes <= 0) return { classe: "sobe", texto: `▲ ${reais(agora)} a mais que ${f.art} ${nome}${ponto}` };
+  const p = Math.round(((agora - antes) / antes) * 100);
+  const dif = reais(Math.abs(Math.round(agora - antes)));
+  if (p === 0) return { classe: "neutro", texto: `Igual ${f.art === "a" ? "à" : "ao"} ${nome}${ponto}` };
+  return p > 0
+    ? { classe: "sobe", texto: `▲ ${p}% a mais que ${f.art} ${nome}${ponto} (${dif})` }
+    : { classe: "desce", texto: `▼ ${-p}% a menos que ${f.art} ${nome}${ponto} (${dif})` };
+}
+
+function desenharCaixa() {
+  document.querySelectorAll("[data-escala]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.escala === cx.escala)));
+  const corpo = $("cx-corpo");
+  if (!cx.dados) {
+    corpo.innerHTML = cx.erro ? `<div class="cx-vazio"><b>Sem conexão</b>${esc(cx.erro)}</div>` : `<div class="cx-vazio"><b>Um instante</b>Somando os atendimentos…</div>`;
+    return;
+  }
+  const hoje = cx.dados.hoje;
+  cx.ref = cx.ref || hoje;
+  const { de, ate } = periodoCx(cx.escala, cx.ref);
+  const t = tituloCx(cx.escala, de, ate, hoje);
+  $("cx-titulo").textContent = t.titulo;
+  $("cx-datas").textContent = t.datas;
+  // Navega do primeiro período com movimento até o último com horário marcado (ou o de hoje).
+  const ultimo = cx.dados.linhas.length ? cx.dados.linhas[cx.dados.linhas.length - 1].data : hoje;
+  $("cx-antes").disabled = !cx.dados.inicio || de <= cx.dados.inicio;
+  $("cx-depois").disabled = ate >= (ultimo > hoje ? ultimo : hoje);
+
+  const s = somaCx(de, ate);
+  const atual = hoje >= de && hoje <= ate, futuro = de > hoje;
+  const f = FALA[cx.escala];
+  const barras = barrasCx(cx.escala, de, ate, hoje);
+  const maior = Math.max(1, ...barras.map((b) => b.entrou + b.previsto), ...barras.map((b) => b.anoPassado || 0));
+  const melhor = barras.reduce((m, b, i) => (b.entrou > 0 && (m < 0 || b.entrou > barras[m].entrou) ? i : m), -1);
+  const denso = barras.length > 12;
+
+  let html = `<div class="cx-total">`;
+  if (futuro) {
+    html += `<small>Já marcado</small><span class="grande">${reais(s.previsto)}</span>`;
+    html += `<span class="cx-comp neutro">${s.qtdPrev} ${s.qtdPrev === 1 ? "horário marcado" : "horários marcados"} até agora</span>`;
+  } else {
+    html += `<small>${atual ? "Entrou até agora" : "Entrou"}</small><span class="grande">${reais(s.entrou)}</span>`;
+    const c = comparacaoCx(cx.escala, de, ate, hoje);
+    html += `<span class="cx-comp ${c.classe}">${esc(c.texto)}</span>`;
+    if (s.previsto > 0) html += `<span class="cx-prev"><i></i>+ ${reais(s.previsto)} já marcados até ${f.ate}</span>`;
+  }
+  html += `</div>`;
+
+  // gráfico de barras: cinza = atendido, vermelho = o melhor, listrado = marcado que ainda vai acontecer
+  html += `<div class="cx-grafico${denso ? " denso" : ""}" role="img" aria-label="Gráfico de quanto entrou em cada ${cx.escala === "ano" ? "mês" : "dia"}">`;
+  barras.forEach((b, i) => {
+    const h = ((b.entrou + b.previsto) / maior) * 100;
+    const hf = b.entrou + b.previsto > 0 ? (b.entrou / (b.entrou + b.previsto)) * 100 : 0;
+    // no mês e no ano as barras ficam finas: o valor aparece só no melhor e no que ele tocou
+    const mostraValor = b.entrou + b.previsto > 0 && (cx.escala === "semana" || i === melhor || i === cx.toque);
+    html += `<button class="cx-barra${i === melhor ? " melhor" : ""}${cx.toque === i ? " toque" : ""}" data-barra="${i}" style="--h:${h.toFixed(2)}%;--i:${i}" aria-label="${esc(b.rot || ddmm(b.de))}: ${reais(b.entrou)}">`;
+    if (b.entrou + b.previsto > 0) {
+      html += `<span class="pilha" style="min-height:3px">${b.entrou > 0 ? `<span class="feito" style="height:${hf.toFixed(2)}%"></span>` : ""}${b.previsto > 0 ? `<span class="prev" style="height:${(100 - hf).toFixed(2)}%"></span>` : ""}</span>`;
+    }
+    if (mostraValor) html += `<span class="valor">${curto(b.entrou + b.previsto)}</span>`;
+    if (b.anoPassado > 0) html += `<span class="fantasma" style="--f:${((b.anoPassado / maior) * 100).toFixed(2)}%"></span>`;
+    html += `</button>`;
+  });
+  html += `</div><div class="cx-rotulos${denso ? " denso" : ""}">${barras.map((b) => `<span class="${b.hoje ? "hoje-r" : ""}">${esc(b.rot)}${b.sub ? `<small>${esc(b.sub)}</small>` : ""}</span>`).join("")}</div>`;
+  const temAnoPassado = barras.some((b) => b.anoPassado > 0);
+  html += `<div class="cx-legenda"><span><i class="l-feito"></i>Atendido</span>${melhor >= 0 ? `<span><i class="l-melhor"></i>Melhor ${cx.escala === "ano" ? "mês" : "dia"}</span>` : ""}${s.previsto > 0 ? `<span><i class="l-prev"></i>Marcado, ainda vai acontecer</span>` : ""}${temAnoPassado ? `<span><i class="l-fantasma"></i>Ano passado</span>` : ""}</div>`;
+
+  // o que a barra tocada mostra (sem toque: hoje, ou o melhor)
+  const alvo = cx.toque !== null && barras[cx.toque] ? cx.toque : barras.findIndex((b) => b.hoje) >= 0 ? barras.findIndex((b) => b.hoje) : melhor;
+  if (alvo >= 0) {
+    const b = barras[alvo];
+    const quando = cx.escala === "ano" ? `${primeiraMaiuscula(MESES[alvo])}` : `${primeiraMaiuscula(DIAS[diaSemana(b.de)])}, ${ddmm(b.de)}`;
+    let linha = `<b>${esc(quando)}</b>: ${reais(b.entrou)}${b.qtd ? ` · ${b.qtd} ${b.qtd === 1 ? "cliente" : "clientes"}` : ""}`;
+    if (b.previsto > 0) linha += ` · + ${reais(b.previsto)} marcado`;
+    if (cx.escala === "ano") linha += `<br><small>Toque de novo no mês para abrir os dias dele.</small>`;
+    html += `<div class="cx-detalhe">${linha}</div>`;
+  } else {
+    html += `<div class="cx-detalhe">Toque numa barra para ver o ${cx.escala === "ano" ? "mês" : "dia"}.</div>`;
+  }
+
+  // três números do período
+  const media = s.qtd ? s.entrou / s.qtd : 0;
+  const melhorRot = melhor < 0 ? "—" : cx.escala === "semana" ? DIAS_CURTOS[diaSemana(barras[melhor].de)] : cx.escala === "mes" ? ddmm(barras[melhor].de) : MESES_CURTOS[melhor];
+  html += `<div class="cx-numeros">
+    <div class="cartao-num"><b>${s.qtd.toLocaleString("pt-BR")}</b><small>atendidos</small></div>
+    <div class="cartao-num dinheiro"><b>${media ? reais(Math.round(media)) : "—"}</b><small>por cliente</small></div>
+    <div class="cartao-num"><b>${melhorRot}</b><small>melhor ${cx.escala === "ano" ? "mês" : "dia"}</small></div>
+  </div>`;
+
+  // dias da semana que mais rendem (média por dia trabalhado), no mês e no ano
+  if (cx.escala !== "semana") {
+    const porDia = new Map();
+    for (const l of cx.dados.linhas) {
+      if (!l.feito || l.data < de || l.data > ate) continue;
+      const k = diaSemana(l.data), x = porDia.get(k) || { total: 0, dias: new Set() };
+      x.total += l.valor; x.dias.add(l.data); porDia.set(k, x);
+    }
+    const lista = [...porDia.entries()].map(([k, x]) => ({ k, media: x.total / x.dias.size, dias: x.dias.size })).sort((a, b) => b.media - a.media);
+    if (lista.length) {
+      const topo = lista[0].media || 1;
+      html += `<div class="cx-bloco"><h4>Dias da semana que mais rendem</h4><p>Média do que entrou em cada dia trabalhado.</p>`;
+      lista.forEach((x, i) => {
+        html += `<div class="cx-linha${i === 0 ? " primeiro" : ""}"><span>${primeiraMaiuscula(DIAS[x.k])}</span><span class="trilho"><i style="width:${((x.media / topo) * 100).toFixed(1)}%"></i></span><span class="num">${reais(Math.round(x.media))}<small>em ${x.dias} ${x.dias === 1 ? DIAS[x.k] : DIAS[x.k] + "s"}</small></span></div>`;
+      });
+      html += `</div>`;
+    }
+  }
+
+  // serviços que mais renderam
+  const porServico = new Map();
+  for (const l of cx.dados.linhas) {
+    if (!l.feito || l.data < de || l.data > ate) continue;
+    const x = porServico.get(l.servico) || { valor: 0, qtd: 0 };
+    x.valor += l.valor; x.qtd += l.qtd; porServico.set(l.servico, x);
+  }
+  const servicos = [...porServico.entries()].sort((a, b) => b[1].valor - a[1].valor || b[1].qtd - a[1].qtd);
+  if (servicos.length) {
+    const topo = servicos[0][1].valor || 1;
+    html += `<div class="cx-bloco"><h4>Serviços que mais renderam</h4>`;
+    servicos.forEach(([nome, x], i) => {
+      html += `<div class="cx-linha${i === 0 ? " primeiro" : ""}"><span>${esc(nome)}</span><span class="trilho"><i style="width:${((x.valor / topo) * 100).toFixed(1)}%"></i></span><span class="num">${reais(x.valor)}<small>${x.qtd} ${x.qtd === 1 ? "vez" : "vezes"}</small></span></div>`;
+    });
+    html += `</div>`;
+  } else if (!futuro) {
+    html += `<div class="cx-vazio"><b>Ainda nada por aqui</b>Nenhum atendimento nesse período.</div>`;
+  }
+
+  html += `<p class="cx-nota">Conta os horários da agenda que já passaram, com o valor do serviço. Cancelado não entra. O app começou a contar em ${cx.dados.inicio ? ddmm(cx.dados.inicio) + "/" + cx.dados.inicio.slice(0, 4) : "—"}.</p>`;
+  corpo.innerHTML = html;
+  corpo.querySelectorAll("[data-barra]").forEach((el) => (el.onclick = () => {
+    const i = Number(el.dataset.barra);
+    // no ano, o segundo toque no mesmo mês abre os dias dele
+    if (cx.escala === "ano" && cx.toque === i) { cx.escala = "mes"; cx.ref = barras[i].de; cx.toque = null; localStorage.setItem("dono-cx-escala", cx.escala); desenharCaixa(); return; }
+    cx.toque = cx.toque === i && cx.escala !== "ano" ? null : i;
+    desenharCaixa();
+  }));
+}
+
+async function buscarCaixa() {
+  if (cx.carregando) return;
+  cx.carregando = true;
+  try {
+    const r = await chamar({ acao: "desempenho" });
+    if (!Array.isArray(r.linhas)) throw new Error(r.erro || "Resposta inválida.");
+    cx.dados = r; cx.erro = "";
+  } catch (e) {
+    if (!cx.dados) cx.erro = "Não consegui somar agora. Tente de novo em instantes.";
+  } finally { cx.carregando = false; }
+  if (caixaAberta()) desenharCaixa();
+}
+function abrirCaixa() { $("tela-caixa").classList.add("aberta"); cx.toque = null; desenharCaixa(); buscarCaixa(); }
+function fecharCaixa() { $("tela-caixa").classList.remove("aberta"); }
+$("ver-caixa").onclick = abrirCaixa;
+$("n-valor").parentElement.onclick = abrirCaixa;
+$("fechar-caixa").onclick = fecharCaixa;
+$("cx-antes").onclick = () => { cx.ref = refVizinha(cx.escala, cx.ref, -1); cx.toque = null; desenharCaixa(); };
+$("cx-depois").onclick = () => { cx.ref = refVizinha(cx.escala, cx.ref, 1); cx.toque = null; desenharCaixa(); };
+document.querySelectorAll("[data-escala]").forEach((b) => (b.onclick = () => {
+  cx.escala = b.dataset.escala; cx.toque = null; localStorage.setItem("dono-cx-escala", cx.escala);
+  // ao trocar de escala, volta para o período de hoje
+  if (cx.dados) cx.ref = cx.dados.hoje;
+  desenharCaixa();
+}));
+
 $("ver-dia").onclick = abrirDia;
 $("fechar-dia").onclick = fecharDia;
 $("dia-antes").onclick = () => { escolher(somar(escolhido, -1)); desenharDia(); };
@@ -1461,7 +1797,7 @@ window.addEventListener("pageshow", (e) => { if (e.persisted) conferirVersao(); 
 (() => {
   const ind = $("puxar"), LIMITE = 80;
   let y0 = null, puxado = 0;
-  const livre = () => window.scrollY <= 0 && !$("folha").classList.contains("aberta") && !$("tela-dia").classList.contains("aberta") && $("entrada").hidden;
+  const livre = () => window.scrollY <= 0 && !$("folha").classList.contains("aberta") && !$("tela-dia").classList.contains("aberta") && !$("tela-caixa").classList.contains("aberta") && $("entrada").hidden;
   document.addEventListener("touchstart", (e) => { y0 = livre() && e.touches.length === 1 ? e.touches[0].clientY : null; puxado = 0; }, { passive: true });
   document.addEventListener("touchmove", (e) => {
     if (y0 === null) return;
@@ -1608,7 +1944,7 @@ $("depois").onclick = () => mover(1);
 $("hoje").onclick = () => escolher(dados?.hoje || deData(new Date()));
 $("modo-semana").onclick = () => { modo = "semana"; localStorage.setItem("dono-modo", modo); desenhar(); };
 $("modo-mes").onclick = () => { modo = "mes"; localStorage.setItem("dono-modo", modo); desenhar(); };
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if ($("folha").classList.contains("aberta")) fechar(); else fecharDia(); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if ($("folha").classList.contains("aberta")) fechar(); else if (caixaAberta()) fecharCaixa(); else fecharDia(); } });
 
 // ---------- entrada e ciclo ao vivo ----------
 let modoEntrada = "entrar"; // ou "criar" (primeira senha, só com o link de acesso)
