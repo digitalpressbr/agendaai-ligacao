@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Agenda · Samuel Cabeleireiro</title>
 <!-- Número da versão: carimbado pelo scripts/publicar-pagina.mjs a cada publicação (não editar à mão). -->
-<meta name="versao" content="20261204-1434">
+<meta name="versao" content="20261207-1415">
 <script>(function(){var t=localStorage.getItem("dono-tema")==="claro"?"claro":"escuro";document.documentElement.dataset.tema=t;})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon-64.png">
@@ -815,7 +815,7 @@ function desenharLista() {
   const prox = ehHoje ? abertos.find((h) => minutos(h.inicio) >= dados.agoraMin) : d > dados.hoje ? abertos[0] : null;
   const esp = (dados.esperas || []).filter((e) => e.data === d);
   $("esperas").innerHTML = esp.length
-    ? `<div class="espera">🔔 Querem este dia: ${esp.map((e) => `<b>${esc(e.cliente)}</b> (${e.origem === "tentou" ? "tentou marcar" : "pediu aviso"}${e.status === "avisada" ? `, avisado das ${horaFalada(e.horarioOferecido)}` : ""})`).join(", ")}</div>`
+    ? `<div class="espera">🔔 Querem este dia: ${esp.map((e) => `<b>${esc(e.cliente)}</b> (${e.origem === "tentou" ? "tentou marcar" : e.origem === "encaixe" ? "vem aguardar encaixe" : "pediu aviso"}${e.status === "avisada" ? `, avisado das ${horaFalada(e.horarioOferecido)}` : ""})`).join(", ")}</div>`
     : "";
   $("ver-dia").hidden = !info?.expediente.length;
   $("n-proximo").textContent = prox ? horaFalada(prox.inicio) : "—";
