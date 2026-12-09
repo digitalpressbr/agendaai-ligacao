@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Agenda · Samuel Cabeleireiro</title>
 <!-- Número da versão: carimbado pelo scripts/publicar-pagina.mjs a cada publicação (não editar à mão). -->
-<meta name="versao" content="20261207-1415">
+<meta name="versao" content="20261209-1100">
 <script>(function(){var t=localStorage.getItem("dono-tema")==="claro"?"claro":"escuro";document.documentElement.dataset.tema=t;})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon-64.png">
@@ -455,6 +455,28 @@
   @keyframes esticar { from { transform: scaleX(0); } }
   [hidden] { display: none !important; }
   @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+  /* ---------- lista de clientes (09/12/2026): pré-cadastro que o Samuel completa ---------- */
+  .clientes { padding: 12px 14px 0; }
+  .cl-busca { display: flex; gap: 8px; }
+  .cl-busca .campo-ajuste { margin: 0; flex: 1; min-width: 0; }
+  .cl-filtro { padding: 0 12px; border-radius: 12px; border: 1px solid var(--borda); font-size: 12px; font-weight: 700; color: var(--prata); white-space: nowrap; }
+  .cl-filtro[aria-pressed="true"] { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
+  .cl-ajuda { margin: 10px 2px 0; font-size: 12px; line-height: 1.45; color: var(--fraco); }
+  .cl-letra { margin: 18px 4px 6px; font-family: var(--display); font-weight: 800; font-size: 19px; color: var(--vermelho-texto); }
+  .cl-item { margin-bottom: 8px; border-radius: 14px; border: 1px solid var(--linha); background: linear-gradient(160deg, var(--card-a), var(--card-b)); overflow: hidden; }
+  .cl-item.aberto { border-color: var(--vermelho); }
+  .cl-linha { display: block; width: 100%; padding: 12px 14px; text-align: left; }
+  .cl-linha strong { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--branco); }
+  .cl-linha .falta { color: var(--vermelho-texto); font-size: 13px; font-weight: 600; }
+  .cl-linha em { display: block; font-style: normal; font-size: 12px; color: var(--prata-escura); margin-top: 3px; line-height: 1.45; }
+  .cl-linha em .ap { color: var(--prata); font-weight: 600; }
+  .cl-linha .deps { display: block; font-size: 12px; color: var(--prata); margin-top: 4px; }
+  .cl-form { padding: 0 14px 14px; }
+  .cl-form label:first-child { margin-top: 4px; }
+  .cl-form h5 { margin: 22px 0 2px; padding-top: 14px; border-top: 1px dashed var(--borda-2); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--prata-escura); font-weight: 600; }
+  .cl-form h5 small { display: block; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--fraco); margin-top: 3px; }
+  .cl-duas { display: grid; grid-template-columns: 1fr 128px; gap: 8px; margin-top: 10px; }
+  .cl-duas input { padding: 12px; }
 </style>
 </head>
 <body>
@@ -548,6 +570,22 @@
       <button class="seta-cx" id="cx-depois" aria-label="Próximo período"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <div id="cx-corpo"><div class="cx-vazio"><b>Um instante</b>Somando os atendimentos…</div></div>
+  </div>
+</section>
+
+<!-- lista de clientes (09/12/2026): nome, apelido, nascimento, telefone e dependentes -->
+<section class="tela-dia" id="tela-clientes" aria-label="Lista de clientes">
+  <div class="cab-dia">
+    <h2>Clientes<small id="cl-resumo">Lendo a lista…</small></h2>
+    <button class="seta" id="fechar-clientes" aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="clientes">
+    <div class="cl-busca">
+      <input id="cl-busca" class="campo-ajuste" type="search" placeholder="Buscar nome, apelido ou telefone" autocomplete="off">
+      <button class="cl-filtro" id="cl-filtro" type="button" aria-pressed="false">Falta o nome</button>
+    </div>
+    <p class="cl-ajuda">Toque no cliente para completar o nome certo, o apelido e a data de nascimento. A Sol chama pelo primeiro nome; o apelido só você vê.</p>
+    <div id="cl-lista"><div class="cx-vazio"><b>Um instante</b>Lendo os clientes…</div></div>
   </div>
 </section>
 
@@ -715,6 +753,8 @@ function tocarAlerta(fala) {
     }, 2000);
   }
 }
+/** Como o Samuel cadastra: o nome e o apelido entre parênteses ("Arthur (Michupa)"); só o apelido quando falta o nome. */
+const rotulo = (h) => (h.apelido ? `${h.cliente} (${h.apelido})` : h.cliente);
 function falaDoHorario(h, titulo = "Novo agendamento") {
   const nome = h.cliente.split(" ")[0] + (h.apelido ? ", " + h.apelido : "");
   return `${titulo}. ${nome}, ${DIAS[diaSemana(h.data)]} às ${horaParaFala(h.inicio)}.`;
@@ -853,10 +893,10 @@ function desenharLista() {
     // Pé do cabelo não ocupa: o livre continua a partir da hora dele.
     if (h.status === "marcado") cursor = h.naoOcupa ? Math.max(cursor ?? ini, ini) :Math.max(cursor ?? 0, minutos(h.fim));
     const cls = ["horario", h.naoOcupa && "encaixe", h.status === "cancelado" && "cancelado", h.status === "finalizado" && "finalizado", passou(h) && h.status === "marcado" && "passado", ehNovo(h) && "novo"].filter(Boolean).join(" ");
-    const sub = (h.apelido ? `<span class="apelido">${esc(h.apelido)}</span> · ` : "") + (h.responsavel ? `<span class="dep">dependente de ${esc(h.responsavel)}</span> · ${esc(h.servico)}` : esc(h.servico));
+    const sub = (h.responsavel ? `<span class="dep">dependente de ${esc(h.responsavel)}</span> · ${esc(h.servico)}` : esc(h.servico));
     partes.push(`<button class="${cls}" data-id="${esc(h.id)}">
       <div class="hora">${h.inicio}<small>até ${h.fim}</small></div>
-      <div class="quem"><strong>${esc(h.cliente)}${ehNovo(h) ? '<span class="etiqueta nova">NOVO</span>' : ""}${h.status === "cancelado" ? '<span class="etiqueta cancelada">CANCELADO</span>' : ""}${h.status === "finalizado" ? '<span class="etiqueta finalizada">PAGO</span>' : ""}</strong><em>${sub}</em></div>
+      <div class="quem"><strong>${esc(rotulo(h))}${ehNovo(h) ? '<span class="etiqueta nova">NOVO</span>' : ""}${h.status === "cancelado" ? '<span class="etiqueta cancelada">CANCELADO</span>' : ""}${h.status === "finalizado" ? '<span class="etiqueta finalizada">PAGO</span>' : ""}</strong><em>${sub}</em></div>
       <div class="valor"><b>${h.preco > 0 ? reais(h.preco) : "sem valor"}</b><div class="origem">${ICONES[h.origem] || ""}</div></div></button>`);
   }
   if (cursor !== null && fimExp !== null && fimExp - cursor >= dados.salao.gradeMin && d >= dados.hoje) {
@@ -880,7 +920,7 @@ function abrir(id) {
   aberto = id;
   vistos.set(h.id, 0);
   localStorage.setItem("dono-vistos", JSON.stringify(Object.fromEntries(vistos)));
-  $("folha-nome").textContent = h.cliente;
+  $("folha-nome").textContent = rotulo(h);
   $("folha-sub").textContent = `${DIAS[diaSemana(h.data)]}, ${h.data.slice(8)}/${h.data.slice(5, 7)} · ${horaFalada(h.inicio)} às ${horaFalada(h.fim)}`;
   const linhas = [
     h.apelido && ["Apelido", `<b>${esc(h.apelido)}</b>`],
@@ -904,16 +944,16 @@ function blocoEditar(h) {
   if (!editando) return `<button class="editar-nome" data-acao="editar-cliente">✎ Editar nome e apelido</button>`;
   return `<div class="marcar editar-cliente">
     <label for="ed-nome">Nome do cliente</label>
-    <input id="ed-nome" maxlength="60" autocomplete="off" autocapitalize="words" value="${esc(h.cliente)}">
+    <input id="ed-nome" maxlength="60" autocomplete="off" autocapitalize="words" value="${h.nomeFalta ? "" : esc(h.cliente)}" placeholder="${h.nomeFalta ? "Falta o nome" : ""}">
     <label for="ed-apelido">Apelido ou lembrete (só você vê)</label>
-    <input id="ed-apelido" maxlength="80" autocomplete="off" value="${esc(h.apelido || "")}" placeholder="Ex.: da churrascaria, filho da Maria">
+    <input id="ed-apelido" maxlength="80" autocomplete="off" value="${esc(h.nomeFalta ? h.cliente : h.apelido || "")}" placeholder="Ex.: da churrascaria, filho da Maria">
     <small class="dica">O nome certo vale para todos os horários dele e a ${esc(dados.salao.atendente)} passa a chamar assim. O apelido nunca vai para o cliente.</small>
     <button class="confirma-reagendar" data-acao="salvar-cliente">Salvar</button>
   </div>`;
 }
 async function salvarCliente(h) {
   const nome = $("ed-nome").value.trim();
-  if (!nome) { $("ed-nome").focus(); avisar("Falta o nome", "Escreva o nome do cliente."); return; }
+  if (!nome && !$("ed-apelido").value.trim()) { $("ed-nome").focus(); avisar("Falta o nome", "Escreva o nome ou o apelido do cliente."); return; }
   if (agindo) return;
   agindo = true;
   document.querySelectorAll("#folha-acoes button").forEach((b) => (b.disabled = true));
@@ -1021,6 +1061,7 @@ $("folha-acoes").addEventListener("click", (e) => {
   if (!b || b.disabled) return;
   e.stopPropagation();
   if (ajustes) {
+    if (b.dataset.ajuste === "clientes") { fechar(); return abrirClientes(); }
     if (b.dataset.ajuste === "sol") return trocarSol();
     if (b.dataset.ajuste === "push") return ativarAvisos();
     if (b.dataset.ajuste === "push-testar") return testarAviso();
@@ -1305,15 +1346,15 @@ function desenharDia() {
     if (linha < 1 || linha > linhas) continue;
     if (h.naoOcupa) {
       const cls = ["bloco encaixe", h.status === "finalizado" && "finalizado", ehNovo(h) && "novo"].filter(Boolean).join(" ");
-      partes.push(`<button class="${cls}" data-id="${esc(h.id)}" style="grid-row:${linha}"><strong>${esc(h.cliente)}</strong><em>${esc(h.servico)}</em></button>`);
+      partes.push(`<button class="${cls}" data-id="${esc(h.id)}" style="grid-row:${linha}"><strong>${esc(rotulo(h))}</strong><em>${esc(h.servico)}</em></button>`);
       continue;
     }
     const lado = Array.from({ length: span }, (_, k) => linha + k).some((x) => comEncaixe.has(x)) ? " lado" : "";
     for (let k = 0; k < span; k++) ocupada.add(linha + k);
     const passou = d < dados.hoje || (ehHoje && minutos(h.fim) <= dados.agoraMin);
     const cls = ["bloco", h.status === "finalizado" && "finalizado", passou && h.status === "marcado" && "passado", ehNovo(h) && "novo"].filter(Boolean).join(" ") + lado;
-    const sub = [h.apelido, h.servico, h.responsavel ? `dependente de ${h.responsavel}` : "", h.status === "finalizado" ? "pago" : ""].filter(Boolean).join(" · ");
-    partes.push(`<button class="${cls}" data-id="${esc(h.id)}" style="grid-row:${linha} / span ${span}"><strong>${esc(h.cliente)}</strong><em>${esc(sub)}</em></button>`);
+    const sub = [h.servico, h.responsavel ? `dependente de ${h.responsavel}` : "", h.status === "finalizado" ? "pago" : ""].filter(Boolean).join(" · ");
+    partes.push(`<button class="${cls}" data-id="${esc(h.id)}" style="grid-row:${linha} / span ${span}"><strong>${esc(rotulo(h))}</strong><em>${esc(sub)}</em></button>`);
   }
   for (const o of ocupacoesDoDia(d)) {
     const linha = Math.floor((minutos(o.inicio) - ini) / g) + 1;
@@ -1585,6 +1626,165 @@ $("fechar-dia").onclick = fecharDia;
 $("dia-antes").onclick = () => { escolher(somar(escolhido, -1)); desenharDia(); };
 $("dia-depois").onclick = () => { escolher(somar(escolhido, 1)); desenharDia(); };
 
+// ---------- lista de clientes (09/12/2026) ----------
+const cl = { dados: null, erro: "", aberto: null, novoDep: false, busca: "", soFalta: false, salvando: false };
+const dataBR = (n) => (n ? `${n.slice(8)}/${n.slice(5, 7)}/${n.slice(0, 4)}` : "");
+function idadeDe(n) {
+  if (!n || !dados) return null;
+  const h = dados.hoje;
+  const a = Number(h.slice(0, 4)) - Number(n.slice(0, 4));
+  return h.slice(5) < n.slice(5) ? a - 1 : a;
+}
+function textoNasc(n) {
+  const i = idadeDe(n);
+  return dataBR(n) + (i === null ? "" : ` (${i} ${i === 1 ? "ano" : "anos"})`);
+}
+function abrirClientes() {
+  $("tela-clientes").classList.add("aberta");
+  cl.aberto = null; cl.novoDep = false; cl.erro = "";
+  desenharClientes();
+  buscarClientes();
+}
+function fecharClientes() { $("tela-clientes").classList.remove("aberta"); cl.aberto = null; }
+async function buscarClientes() {
+  try {
+    const r = await chamar({ acao: "clientes" });
+    if (!Array.isArray(r.clientes)) throw new Error(r.erro || "");
+    cl.dados = r.clientes; cl.erro = "";
+  } catch { if (!cl.dados) cl.erro = "Não consegui ler a lista agora. Tente de novo em instantes."; }
+  desenharClientes();
+}
+function itemCliente(c) {
+  const aberto = cl.aberto === c.pessoaId;
+  const info = [c.apelido && `<span class="ap">${esc(c.apelido)}</span>`, c.nascimento && esc(textoNasc(c.nascimento)), c.telefone ? esc(c.telefone) : "sem número"].filter(Boolean).join(" · ");
+  const deps = c.dependentes.length
+    ? `<span class="deps">Dependentes: ${c.dependentes.map((d) => esc(d.nome) + (d.nascimento ? ` (${idadeDe(d.nascimento)})` : "")).join(", ")}</span>` : "";
+  return `<div class="cl-item${aberto ? " aberto" : ""}" id="cl-${esc(c.pessoaId)}">
+    <button class="cl-linha" type="button" data-cl-abrir="${esc(c.pessoaId)}" aria-expanded="${aberto}">
+      <strong>${c.nome ? esc(c.nome) : '<span class="falta">Falta o nome</span>'}${c.novo ? '<span class="etiqueta nova">NOVO</span>' : ""}</strong>
+      <em>${info}</em>${deps}
+    </button>${aberto ? formCliente(c) : ""}</div>`;
+}
+function formCliente(c) {
+  const campoData = (attr, valor) => `<input ${attr} inputmode="numeric" maxlength="10" autocomplete="off" placeholder="dd/mm/aaaa" value="${esc(dataBR(valor))}" data-data>`;
+  const deps = c.dependentes.map((d) => `<div class="cl-duas">
+      <input data-dep-nome="${esc(d.pessoaId)}" maxlength="60" autocomplete="off" autocapitalize="words" value="${esc(d.nome)}" placeholder="Nome" aria-label="Nome do dependente">
+      ${campoData(`data-dep-nasc="${esc(d.pessoaId)}" aria-label="Nascimento do dependente"`, d.nascimento)}
+    </div>
+    <button class="editar-nome" type="button" data-cl-dep-salvar="${esc(d.pessoaId)}">Salvar ${esc(d.nome.split(" ")[0])}</button>`).join("");
+  const novo = cl.novoDep
+    ? `<div class="cl-duas">
+        <input id="cl-dep-nome" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Nome do dependente">
+        ${campoData('id="cl-dep-nasc" aria-label="Nascimento do dependente"', "")}
+      </div>
+      <button class="confirma-reagendar" type="button" data-cl="dep-salvar">Adicionar dependente</button>
+      <button class="editar-nome" type="button" data-cl="dep-cancelar">Cancelar</button>`
+    : `<button class="editar-nome" type="button" data-cl="dep-abrir">＋ Adicionar dependente</button>`;
+  return `<div class="marcar cl-form">
+    <label for="cl-nome">Nome completo</label>
+    <input id="cl-nome" maxlength="60" autocomplete="off" autocapitalize="words" value="${esc(c.nome)}" placeholder="Nome e sobrenome">
+    <label for="cl-apelido">Apelido (só você vê)</label>
+    <input id="cl-apelido" maxlength="80" autocomplete="off" value="${esc(c.apelido)}" placeholder="Ex.: Codorna, do posto">
+    <label for="cl-nasc">Data de nascimento</label>
+    ${campoData('id="cl-nasc"', c.nascimento)}
+    <small class="dica">Telefone: ${c.telefone ? esc(c.telefone) : "sem número"}. Vale para todos os horários dele.</small>
+    <button class="confirma-reagendar" type="button" data-cl="salvar">Salvar</button>
+    <h5>Dependentes<small>Filho ou outra pessoa que marca por este número.</small></h5>
+    ${deps}${novo}
+  </div>`;
+}
+function desenharClientes() {
+  const caixa = $("cl-lista");
+  if (!cl.dados) {
+    caixa.innerHTML = `<div class="cx-vazio"><b>${cl.erro ? "Não deu" : "Um instante"}</b>${esc(cl.erro || "Lendo os clientes…")}</div>`;
+    return;
+  }
+  const faltam = cl.dados.filter((c) => !c.nome).length;
+  $("cl-resumo").textContent = `${cl.dados.length} clientes · ${faltam} sem o nome`;
+  const busca = semAcento(cl.busca), digitos = cl.busca.replace(/\D/g, "");
+  const achados = cl.dados.filter((c) => (!cl.soFalta || !c.nome)
+    && (!busca || semAcento([c.nome, c.apelido, ...c.dependentes.map((d) => d.nome)].join(" ")).includes(busca) || (digitos.length >= 3 && c.whatsapp.includes(digitos))));
+  if (!achados.length) {
+    caixa.innerHTML = `<div class="cx-vazio"><b>Ninguém</b>${cl.soFalta && !busca ? "Todos os clientes já têm nome." : "Nenhum cliente com essa busca."}</div>`;
+    return;
+  }
+  let letra = "";
+  caixa.innerHTML = achados.map((c) => {
+    const l = c.nome || c.apelido ? semAcento(c.nome || c.apelido).charAt(0).toUpperCase() : "Sem nome nem apelido";
+    const cab = l !== letra ? `<div class="cl-letra">${esc(l)}</div>` : "";
+    letra = l;
+    return cab + itemCliente(c);
+  }).join("");
+}
+function lerDataBR(input) {
+  const v = input.value.trim();
+  if (!v) return "";
+  return /^\d{2}\/\d{2}\/\d{4}$/.test(v) ? v : null;
+}
+async function salvarNaLista(corpo, depois) {
+  if (cl.salvando) return;
+  cl.salvando = true;
+  document.querySelectorAll("#cl-lista button").forEach((b) => (b.disabled = true));
+  try {
+    const r = await chamar(corpo);
+    if (r.ok) { avisar("Salvo", r.resumo); navigator.vibrate?.(40); depois?.(); }
+    else avisar("Não deu", r.erro || "Tente de novo.");
+  } catch {
+    avisar("Sem conexão", "Não consegui falar com o sistema. Tente de novo.");
+  } finally {
+    cl.salvando = false;
+    await buscarClientes();
+    versao = null;
+    buscar();
+  }
+}
+$("cl-lista").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled || !cl.dados) return;
+  if (b.dataset.clAbrir) {
+    cl.aberto = cl.aberto === b.dataset.clAbrir ? null : b.dataset.clAbrir;
+    cl.novoDep = false;
+    desenharClientes();
+    if (cl.aberto) $("cl-" + cl.aberto)?.scrollIntoView({ block: "start", behavior: "smooth" });
+    return;
+  }
+  const c = cl.dados.find((x) => x.pessoaId === cl.aberto);
+  if (!c) return;
+  const acao = b.dataset.cl;
+  if (acao === "dep-abrir" || acao === "dep-cancelar") { cl.novoDep = acao === "dep-abrir"; desenharClientes(); $("cl-dep-nome")?.focus(); return; }
+  if (acao === "salvar") {
+    const nome = $("cl-nome").value.trim(), apelido = $("cl-apelido").value.trim(), nascimento = lerDataBR($("cl-nasc"));
+    if (!nome && !apelido) { $("cl-nome").focus(); return avisar("Falta o nome", "Escreva o nome ou o apelido do cliente."); }
+    if (nascimento === null) { $("cl-nasc").focus(); return avisar("Data incompleta", "Use dia/mês/ano, por exemplo 25/03/1990."); }
+    return salvarNaLista({ acao: "editar-cliente", pessoaId: c.pessoaId, nome, apelido, nascimento });
+  }
+  if (acao === "dep-salvar") {
+    const nome = $("cl-dep-nome").value.trim(), nascimento = lerDataBR($("cl-dep-nasc"));
+    if (!nome) { $("cl-dep-nome").focus(); return avisar("Falta o nome", "Escreva o nome do dependente."); }
+    if (nascimento === null) { $("cl-dep-nasc").focus(); return avisar("Data incompleta", "Use dia/mês/ano, por exemplo 25/03/2015."); }
+    return salvarNaLista({ acao: "novo-dependente", pessoaId: c.pessoaId, nome, nascimento }, () => { cl.novoDep = false; });
+  }
+  const depId = b.dataset.clDepSalvar;
+  if (depId) {
+    const d = c.dependentes.find((x) => x.pessoaId === depId);
+    const campoNome = document.querySelector(`[data-dep-nome="${CSS.escape(depId)}"]`), campoNasc = document.querySelector(`[data-dep-nasc="${CSS.escape(depId)}"]`);
+    const nome = campoNome.value.trim(), nascimento = lerDataBR(campoNasc);
+    if (!nome) { campoNome.focus(); return avisar("Falta o nome", "Escreva o nome do dependente."); }
+    if (nascimento === null) { campoNasc.focus(); return avisar("Data incompleta", "Use dia/mês/ano, por exemplo 25/03/2015."); }
+    return salvarNaLista({ acao: "editar-cliente", pessoaId: depId, nome, apelido: d?.apelido || "", nascimento });
+  }
+});
+// Data digitada só com números: as barras entram sozinhas (25031990 -> 25/03/1990).
+$("cl-lista").addEventListener("input", (e) => {
+  const i = e.target;
+  if (!i.matches?.("[data-data]")) return;
+  const d = i.value.replace(/\D/g, "").slice(0, 8);
+  i.value = d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+});
+$("cl-busca").addEventListener("input", (e) => { cl.busca = e.target.value; cl.aberto = null; desenharClientes(); });
+$("cl-filtro").onclick = () => { cl.soFalta = !cl.soFalta; $("cl-filtro").setAttribute("aria-pressed", String(cl.soFalta)); cl.aberto = null; desenharClientes(); };
+$("fechar-clientes").onclick = fecharClientes;
+
 function fechar() { $("veu").classList.remove("aberto"); $("folha").classList.remove("aberta"); aberto = null; confirmando = ""; reag = null; marcar = null; ocupAberta = null; editando = false; pararAjustes(); }
 
 // ---------- engrenagem: liga/desliga da Sol e conexão do WhatsApp do Samuel ----------
@@ -1607,7 +1807,7 @@ function abrirAjustes() {
   fechar();
   ajustes = { wpp: null, codigo: null, qr: null, pedindo: false, erro: "" };
   $("folha-nome").textContent = "Ajustes";
-  $("folha-sub").textContent = `Avisos, ${dados.salao.atendente} e WhatsApp`;
+  $("folha-sub").textContent = `Clientes, avisos, ${dados.salao.atendente} e WhatsApp`;
   $("folha-dados").innerHTML = "";
   $("folha-wpp").hidden = true;
   desenharAjustes();
@@ -1671,6 +1871,11 @@ function desenharAjustes() {
     ${ajustes.msgPush ? `<p>${esc(ajustes.msgPush)}</p>` : ""}
     <p>Quando um cliente marca, remarca ou cancela, aparece a notificação no alto da tela${pu?.inscrito ? "" : " (depois de ativar)"}. Com o app aberto, toca também este som e a voz diz quem marcou.</p>`;
   $("folha-acoes").innerHTML = `
+    <div class="ajuste">
+      <h4>Clientes</h4>
+      <button class="confirma-reagendar" data-ajuste="clientes">Lista de clientes</button>
+      <p>Nome, apelido, data de nascimento, telefone e dependentes de cada cliente.</p>
+    </div>
     <div class="ajuste">
       <h4>Aviso de agendamento</h4>
       ${avisos}
@@ -1944,7 +2149,7 @@ $("depois").onclick = () => mover(1);
 $("hoje").onclick = () => escolher(dados?.hoje || deData(new Date()));
 $("modo-semana").onclick = () => { modo = "semana"; localStorage.setItem("dono-modo", modo); desenhar(); };
 $("modo-mes").onclick = () => { modo = "mes"; localStorage.setItem("dono-modo", modo); desenhar(); };
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if ($("folha").classList.contains("aberta")) fechar(); else if (caixaAberta()) fecharCaixa(); else fecharDia(); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if ($("folha").classList.contains("aberta")) fechar(); else if ($("tela-clientes").classList.contains("aberta")) fecharClientes(); else if (caixaAberta()) fecharCaixa(); else fecharDia(); } });
 
 // ---------- entrada e ciclo ao vivo ----------
 let modoEntrada = "entrar"; // ou "criar" (primeira senha, só com o link de acesso)
