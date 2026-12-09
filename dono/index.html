@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Agenda · Samuel Cabeleireiro</title>
 <!-- Número da versão: carimbado pelo scripts/publicar-pagina.mjs a cada publicação (não editar à mão). -->
-<meta name="versao" content="20261209-1100">
+<meta name="versao" content="20261209-1116">
 <script>(function(){var t=localStorage.getItem("dono-tema")==="claro"?"claro":"escuro";document.documentElement.dataset.tema=t;})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon-64.png">
@@ -477,6 +477,7 @@
   .cl-form h5 small { display: block; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--fraco); margin-top: 3px; }
   .cl-duas { display: grid; grid-template-columns: 1fr 128px; gap: 8px; margin-top: 10px; }
   .cl-duas input { padding: 12px; }
+  .cl-duas label { margin: 0 0 -2px; align-self: end; }
 </style>
 </head>
 <body>
@@ -1668,13 +1669,15 @@ function itemCliente(c) {
 function formCliente(c) {
   const campoData = (attr, valor) => `<input ${attr} inputmode="numeric" maxlength="10" autocomplete="off" placeholder="dd/mm/aaaa" value="${esc(dataBR(valor))}" data-data>`;
   const deps = c.dependentes.map((d) => `<div class="cl-duas">
+      <label>Nome</label><label>Data de nascimento</label>
       <input data-dep-nome="${esc(d.pessoaId)}" maxlength="60" autocomplete="off" autocapitalize="words" value="${esc(d.nome)}" placeholder="Nome" aria-label="Nome do dependente">
       ${campoData(`data-dep-nasc="${esc(d.pessoaId)}" aria-label="Nascimento do dependente"`, d.nascimento)}
     </div>
     <button class="editar-nome" type="button" data-cl-dep-salvar="${esc(d.pessoaId)}">Salvar ${esc(d.nome.split(" ")[0])}</button>`).join("");
   const novo = cl.novoDep
     ? `<div class="cl-duas">
-        <input id="cl-dep-nome" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Nome do dependente">
+        <label for="cl-dep-nome">Nome do dependente</label><label for="cl-dep-nasc">Data de nascimento</label>
+        <input id="cl-dep-nome" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Nome">
         ${campoData('id="cl-dep-nasc" aria-label="Nascimento do dependente"', "")}
       </div>
       <button class="confirma-reagendar" type="button" data-cl="dep-salvar">Adicionar dependente</button>
