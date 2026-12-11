@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Agenda · Samuel Cabeleireiro</title>
 <!-- Número da versão: carimbado pelo scripts/publicar-pagina.mjs a cada publicação (não editar à mão). -->
-<meta name="versao" content="20261211-1040">
+<meta name="versao" content="20261211-1050">
 <script>(function(){var t=localStorage.getItem("dono-tema")==="claro"?"claro":"escuro";document.documentElement.dataset.tema=t;})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon-64.png">
@@ -324,6 +324,8 @@
   .mc-dep { display: flex; gap: 8px; margin-top: 8px; }
   .mc-dep input { flex: 1; }
   .sugestoes .mc-novo { border-style: dashed; }
+  .confere-numero .mc-usar { margin-left: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--vermelho); background: var(--vermelho); color: #fff; font: inherit; font-size: 12px; font-weight: 700; }
+  .cl-novo-botao { width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px dashed var(--vermelho); background: transparent; color: var(--branco); font: inherit; font-size: 14px; font-weight: 700; }
   .confere-numero { margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--vermelho); font-size: 13px; }
   .marcar .confirma-reagendar { margin-top: 18px; }
   /* ---------- tema claro (o Samuel escolhe no botão do topo) ---------- */
@@ -593,7 +595,9 @@
       <input id="cl-busca" class="campo-ajuste" type="search" placeholder="Buscar nome, apelido ou telefone" autocomplete="off">
       <button class="cl-filtro" id="cl-filtro" type="button" aria-pressed="false">Falta o nome</button>
     </div>
-    <p class="cl-ajuda">Toque no cliente para completar o nome certo, o apelido e a data de nascimento. A Sol chama pelo primeiro nome; o apelido só você vê.</p>
+    <button class="cl-novo-botao" id="cl-novo-botao" type="button">＋ Novo cliente</button>
+    <div id="cl-novo"></div>
+    <p class="cl-ajuda">Toque no cliente para completar o nome certo, o apelido e a data de nascimento. A Sol chama pelo primeiro nome; o apelido só você vê. Um cadastro por número: filho ou parente que usa o mesmo número entra como dependente.</p>
     <div id="cl-lista"><div class="cx-vazio"><b>Um instante</b>Lendo os clientes…</div></div>
   </div>
 </section>
@@ -1189,9 +1193,10 @@ function abrirMarcar(data, inicio) {
       <input id="marcar-valor" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="Em branco = sem valor">
     </div>
     <div id="marcar-novo" hidden>
-      <label for="marcar-fone">WhatsApp do cliente novo (opcional)</label>
+      <label for="marcar-fone">WhatsApp do cliente novo</label>
       <input id="marcar-fone" inputmode="tel" autocomplete="off" maxlength="20" placeholder="(64) 9 0000-0000">
-      <small class="dica">Com o número, o cliente recebe na hora a confirmação e, antes do horário, os lembretes da ${esc(dados.salao.atendente)}.</small>
+      <div class="confere-numero" id="marcar-confere" hidden></div>
+      <small class="dica">Cliente novo entra na lista de clientes com este número. Um cadastro por número: filho ou parente de quem já tem cadastro é dependente dele. O cliente recebe na hora a confirmação e, antes do horário, os lembretes da ${esc(dados.salao.atendente)}.</small>
     </div>
     <button class="confirma-reagendar" data-acao="agendar"></button>
   </div>`;
@@ -1295,6 +1300,21 @@ document.addEventListener("input", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target?.id === "marcar-dep-nome") { e.preventDefault(); incluirDependenteNovo(); }
 });
+// Número que já é de alguém da lista: não cadastra de novo, escolhe a pessoa (um cadastro por número, 11/12/2026).
+function donoDoNumero(texto) {
+  let d = String(texto || "").replace(/\D/g, "");
+  if (d.length === 10 || d.length === 11) d = "55" + d;
+  if (d.length < 12) return null;
+  const ddd = d.slice(2, 4), final = d.slice(-8);
+  return (dados.clientes || []).find((c) => !c.titularId && c.whatsapp && c.whatsapp.slice(2, 4) === ddd && c.whatsapp.endsWith(final)) || null;
+}
+document.addEventListener("input", (e) => {
+  if (e.target?.id !== "marcar-fone") return;
+  const conf = $("marcar-confere");
+  const dono = donoDoNumero(e.target.value);
+  conf.hidden = !dono;
+  if (dono) conf.innerHTML = `Esse número já é de <b>${rotuloCliente(dono)}</b>. <button type="button" class="mc-usar" data-sugestao="${esc(dono.pessoaId)}">Escolher ${esc(dono.nome.split(" ")[0])}</button>`;
+});
 const quantosNoMarcar = () => (marcar?.cli ? marcar.cli.sel.length + marcar.cli.novos.length : 1);
 
 function textoDoMarcar() {
@@ -1328,7 +1348,11 @@ async function confirmarMarcar() {
   if (marcar.cli) {
     pedido = { acao: "agendar", titularId: marcar.cli.titularId, pessoaIds: marcar.cli.sel, novosDependentes: marcar.cli.novos, servicoId: marcar.servicoId, data: marcar.data, inicio: marcar.inicio };
   } else if (marcar.novoCliente && nome) {
-    pedido = { acao: "agendar", nome, telefone: $("marcar-fone").value.trim(), servicoId: marcar.servicoId, data: marcar.data, inicio: marcar.inicio };
+    const fone = $("marcar-fone").value.trim();
+    if (fone.replace(/\D/g, "").length < 10) { $("marcar-fone").focus(); avisar("Falta o WhatsApp", "Cliente novo precisa do número com DDD. Se ele veio com alguém que já tem cadastro, escolha essa pessoa e marque como dependente."); return; }
+    const dono = donoDoNumero(fone);
+    if (dono) { avisar("Número já cadastrado", `Esse WhatsApp já é de ${dono.nome}. Toque em “Escolher” para marcar nele.`); return; }
+    pedido = { acao: "agendar", nome, telefone: fone, servicoId: marcar.servicoId, data: marcar.data, inicio: marcar.inicio };
   } else {
     $("marcar-nome").focus();
     avisar(nome ? "Escolha na lista" : "Falta o cliente", nome ? "Toque no nome do cliente na lista. Se ele ainda não tem cadastro, toque em “Cliente novo”." : "Busque o cliente pelo nome, apelido ou número.");
@@ -1758,7 +1782,7 @@ function abrirClientes() {
   desenharClientes();
   buscarClientes();
 }
-function fecharClientes() { $("tela-clientes").classList.remove("aberta"); cl.aberto = null; }
+function fecharClientes() { $("tela-clientes").classList.remove("aberta"); cl.aberto = null; desenharNovoCliente(false); }
 async function buscarClientes() {
   try {
     const r = await chamar({ acao: "clientes" });
@@ -1895,6 +1919,50 @@ $("cl-lista").addEventListener("input", (e) => {
   if (!i.matches?.("[data-data]")) return;
   const d = i.value.replace(/\D/g, "").slice(0, 8);
   i.value = d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+});
+// Cliente novo pela lista (11/12/2026): WhatsApp obrigatório e um cadastro por número.
+function desenharNovoCliente(aberto) {
+  const caixa = $("cl-novo");
+  $("cl-novo-botao").hidden = aberto;
+  if (!aberto) { caixa.innerHTML = ""; return; }
+  caixa.innerHTML = `<div class="marcar cl-form">
+    <label for="cn-nome">Nome completo</label>
+    <input id="cn-nome" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Nome e sobrenome">
+    <label for="cn-apelido">Apelido (só você vê)</label>
+    <input id="cn-apelido" maxlength="80" autocomplete="off" placeholder="Ex.: Codorna, do posto">
+    <label for="cn-fone">WhatsApp</label>
+    <input id="cn-fone" inputmode="tel" autocomplete="off" maxlength="20" placeholder="(64) 9 0000-0000">
+    <label for="cn-nasc">Data de nascimento (opcional)</label>
+    <input id="cn-nasc" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="dd/mm/aaaa" data-data>
+    <button class="confirma-reagendar" type="button" id="cn-salvar">Cadastrar cliente</button>
+    <button class="editar-nome" type="button" id="cn-cancelar">Cancelar</button>
+  </div>`;
+  $("cn-nome").focus();
+}
+$("cl-novo-botao").onclick = () => desenharNovoCliente(true);
+$("cl-novo").addEventListener("input", (e) => {
+  const i = e.target;
+  if (!i.matches?.("[data-data]")) return;
+  const d = i.value.replace(/\D/g, "").slice(0, 8);
+  i.value = d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+});
+$("cl-novo").addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled) return;
+  if (b.id === "cn-cancelar") return desenharNovoCliente(false);
+  if (b.id !== "cn-salvar") return;
+  const nome = $("cn-nome").value.trim(), apelido = $("cn-apelido").value.trim(), telefone = $("cn-fone").value.trim(), nascimento = lerDataBR($("cn-nasc"));
+  if (!nome && !apelido) { $("cn-nome").focus(); return avisar("Falta o nome", "Escreva o nome ou o apelido do cliente."); }
+  if (telefone.replace(/\D/g, "").length < 10) { $("cn-fone").focus(); return avisar("Falta o WhatsApp", "Cliente novo precisa do número com DDD. Sem número, cadastre como dependente de quem ele vem junto."); }
+  if (nascimento === null) { $("cn-nasc").focus(); return avisar("Data incompleta", "Use dia/mês/ano, por exemplo 25/03/1990."); }
+  b.disabled = true;
+  try {
+    const r = await chamar({ acao: "novo-cliente", nome, apelido, telefone, nascimento });
+    if (r.ok) { avisar("Salvo", r.resumo); navigator.vibrate?.(40); desenharNovoCliente(false); await buscarClientes(); versao = null; buscar(); }
+    else avisar("Não deu", r.erro || "Tente de novo.");
+  } catch {
+    avisar("Sem conexão", "Não consegui falar com o sistema. Tente de novo.");
+  } finally { b.disabled = false; }
 });
 $("cl-busca").addEventListener("input", (e) => { cl.busca = e.target.value; cl.aberto = null; desenharClientes(); });
 $("cl-filtro").onclick = () => { cl.soFalta = !cl.soFalta; $("cl-filtro").setAttribute("aria-pressed", String(cl.soFalta)); cl.aberto = null; desenharClientes(); };
