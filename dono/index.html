@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Agenda · Samuel Cabeleireiro</title>
 <!-- Número da versão: carimbado pelo scripts/publicar-pagina.mjs a cada publicação (não editar à mão). -->
-<meta name="versao" content="20261211-1050">
+<meta name="versao" content="20261211-1054">
 <script>(function(){var t=localStorage.getItem("dono-tema")==="claro"?"claro":"escuro";document.documentElement.dataset.tema=t;})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon-64.png">
@@ -324,6 +324,8 @@
   .mc-dep { display: flex; gap: 8px; margin-top: 8px; }
   .mc-dep input { flex: 1; }
   .sugestoes .mc-novo { border-style: dashed; }
+  .sugestoes button b { display: block; font-size: 16px; font-weight: 700; }
+  .sugestoes.toda { max-height: 340px; overflow-y: auto; padding-right: 2px; }
   .confere-numero .mc-usar { margin-left: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--vermelho); background: var(--vermelho); color: #fff; font: inherit; font-size: 12px; font-weight: 700; }
   .cl-novo-botao { width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px dashed var(--vermelho); background: transparent; color: var(--branco); font: inherit; font-size: 14px; font-weight: 700; }
   .confere-numero { margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--vermelho); font-size: 13px; }
@@ -1182,7 +1184,7 @@ function abrirMarcar(data, inicio) {
   <div class="marcar" data-painel="agendar">
     <label for="marcar-nome">Cliente</label>
     <div class="mc-escolhido" id="marcar-escolhido" hidden></div>
-    <input id="marcar-nome" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Busque pelo nome, apelido ou número">
+    <input id="marcar-nome" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Digite o apelido ou o nome, ou toque para ver a lista">
     <div class="sugestoes" id="marcar-sugestoes"></div>
     <div id="marcar-quem" hidden></div>
     <label>Serviço</label>
@@ -1212,28 +1214,53 @@ const semAcento = (t) => String(t || "").normalize("NFD").replace(/\p{M}/gu, "")
 const clientePorId = (id) => (dados.clientes || []).find((c) => c.pessoaId === id);
 const familiaDe = (titularId) => (dados.clientes || []).filter((c) => c.pessoaId === titularId || c.titularId === titularId);
 function rotuloCliente(c) { return `${esc(c.nome)}${c.apelido ? ` (${esc(c.apelido)})` : ""}`; }
+// Para o Samuel o que vale é o apelido (Rodrigo, 11/12/2026): ele aparece grande e o nome fica pequeno,
+// embaixo. O nome continua guardado para a Sol e os avisos.
+const comoConhece = (c) => c.apelido || c.nome;
+const ordemConhece = (a, b) => semAcento(comoConhece(a)).localeCompare(semAcento(comoConhece(b)), "pt-BR");
 function sugerirClientes() {
   const caixa = $("marcar-sugestoes");
   if (!caixa) return;
   const texto = $("marcar-nome").value;
   const busca = semAcento(texto);
   const digitos = texto.replace(/\D/g, "");
-  if (busca.length < 2) { caixa.innerHTML = ""; return; }
-  const bate = (c) => semAcento(c.nome).includes(busca) || semAcento(c.apelido).includes(busca) || (digitos.length >= 4 && c.whatsapp.includes(digitos));
+  const fone = (c) => (c.whatsapp ? `📱 ${esc(foneBonito(c.whatsapp))}` : "sem número (balcão)");
+  const titularBotao = (t) => {
+    const deps = familiaDe(t.pessoaId).length - 1;
+    return `<button type="button" data-sugestao="${esc(t.pessoaId)}"><b>${esc(comoConhece(t))}</b><small>${t.apelido ? `${esc(t.nome)} · ` : ""}${fone(t)}${deps > 0 ? ` · ${deps} dependente${deps > 1 ? "s" : ""}` : ""}</small></button>`;
+  };
+  // Campo vazio: a lista inteira, pelo apelido, para escolher sem digitar.
+  if (!busca) {
+    if (document.activeElement !== $("marcar-nome")) { caixa.innerHTML = ""; caixa.classList.remove("toda"); return; }
+    const todos = (dados.clientes || []).filter((c) => !c.titularId).sort(ordemConhece);
+    caixa.classList.add("toda");
+    caixa.innerHTML = todos.map(titularBotao).join("");
+    return;
+  }
+  caixa.classList.remove("toda");
+  const pontos = (c) => {
+    const ap = semAcento(c.apelido), no = semAcento(c.nome);
+    if (ap.startsWith(busca)) return 0;
+    if (no.startsWith(busca) || ap.includes(" " + busca)) return 1;
+    if (ap.includes(busca) || no.includes(busca)) return 2;
+    if (digitos.length >= 4 && c.whatsapp.includes(digitos)) return 3;
+    return 9;
+  };
+  const achados = (dados.clientes || []).map((c) => ({ c, p: pontos(c) })).filter((x) => x.p < 9)
+    .sort((a, b) => a.p - b.p || ordemConhece(a.c, b.c));
   const vistos = new Set();
   const itens = [];
-  for (const c of dados.clientes || []) {
-    if (!bate(c)) continue;
+  for (const { c } of achados) {
     const titular = c.titularId ? clientePorId(c.titularId) : c;
-    if (!titular || vistos.has(titular.pessoaId + (c.titularId ? c.pessoaId : ""))) continue;
-    vistos.add(titular.pessoaId + (c.titularId ? c.pessoaId : ""));
-    itens.push({ titular, dep: c.titularId ? c : null });
-    if (itens.length >= 6) break;
+    const chave = titular ? titular.pessoaId + (c.titularId ? c.pessoaId : "") : "";
+    if (!titular || vistos.has(chave)) continue;
+    vistos.add(chave);
+    itens.push(c.titularId
+      ? `<button type="button" data-sugestao="${esc(titular.pessoaId)}" data-dep="${esc(c.pessoaId)}"><b>${esc(comoConhece(c))}</b><small>dependente de ${esc(comoConhece(titular))} · ${fone(titular)}</small></button>`
+      : titularBotao(titular));
+    if (itens.length >= 8) break;
   }
-  const fone = (c) => (c.whatsapp ? `📱 ${esc(foneBonito(c.whatsapp))}` : "sem número (balcão)");
-  caixa.innerHTML = itens.map(({ titular, dep }) => dep
-    ? `<button type="button" data-sugestao="${esc(titular.pessoaId)}" data-dep="${esc(dep.pessoaId)}">${esc(dep.nome)}<small>dependente de ${esc(titular.nome)} · ${fone(titular)}</small></button>`
-    : `<button type="button" data-sugestao="${esc(titular.pessoaId)}">${rotuloCliente(titular)}<small>${fone(titular)}${familiaDe(titular.pessoaId).length > 1 ? ` · ${familiaDe(titular.pessoaId).length - 1} dependente(s)` : ""}</small></button>`).join("")
+  caixa.innerHTML = itens.join("")
     + `<button type="button" class="mc-novo" data-novo-cliente="1">➕ Cliente novo: ${esc(texto.trim())}<small>Só se ele não estiver na lista acima</small></button>`;
 }
 function escolherCliente(titularId, depId) {
@@ -1244,10 +1271,11 @@ function escolherCliente(titularId, depId) {
   $("marcar-nome").value = "";
   $("marcar-nome").hidden = true;
   $("marcar-sugestoes").innerHTML = "";
+  $("marcar-sugestoes").classList.remove("toda");
   $("marcar-novo").hidden = true;
   const card = $("marcar-escolhido");
   card.hidden = false;
-  card.innerHTML = `<div><b>${rotuloCliente(t)}</b><small>${t.whatsapp ? `📱 ${esc(foneBonito(t.whatsapp))}` : "sem número (balcão): não recebe mensagem"}</small></div><button type="button" data-trocar-cliente="1">Trocar</button>`;
+  card.innerHTML = `<div><b>${esc(comoConhece(t))}</b><small>${t.apelido ? `${esc(t.nome)} · ` : ""}${t.whatsapp ? `📱 ${esc(foneBonito(t.whatsapp))}` : "sem número (balcão): não recebe mensagem"}</small></div><button type="button" data-trocar-cliente="1">Trocar</button>`;
   desenharQuem();
   textoDoMarcar();
 }
@@ -1258,7 +1286,7 @@ function trocarCliente() {
   $("marcar-quem").hidden = true;
   $("marcar-novo").hidden = true;
   const i = $("marcar-nome");
-  i.hidden = false; i.value = ""; i.focus();
+  i.hidden = false; i.value = ""; i.focus(); sugerirClientes();
   textoDoMarcar();
 }
 function desenharQuem() {
@@ -1268,7 +1296,7 @@ function desenharQuem() {
   const fam = familiaDe(cli.titularId).sort((a, b) => (a.pessoaId === cli.titularId ? -1 : b.pessoaId === cli.titularId ? 1 : a.nome.localeCompare(b.nome, "pt-BR")));
   caixa.hidden = false;
   caixa.innerHTML = `<label>Quem vai ser atendido?</label>
-    <div class="chips quebra">${fam.map((c) => `<button type="button" data-quem="${esc(c.pessoaId)}" aria-pressed="${cli.sel.includes(c.pessoaId)}">${esc(c.nome)}<small>${c.pessoaId === cli.titularId ? "titular" : "dependente"}</small></button>`).join("")}${cli.novos.map((n, i) => `<button type="button" data-tirar-novo="${i}" aria-pressed="true">${esc(n)}<small>novo · tocar tira</small></button>`).join("")}<button type="button" data-add-dep="1">➕ Dependente<small>novo</small></button></div>
+    <div class="chips quebra">${fam.map((c) => `<button type="button" data-quem="${esc(c.pessoaId)}" aria-pressed="${cli.sel.includes(c.pessoaId)}">${esc(comoConhece(c))}<small>${c.pessoaId === cli.titularId ? "titular" : "dependente"}</small></button>`).join("")}${cli.novos.map((n, i) => `<button type="button" data-tirar-novo="${i}" aria-pressed="true">${esc(n)}<small>novo · tocar tira</small></button>`).join("")}<button type="button" data-add-dep="1">➕ Dependente<small>novo</small></button></div>
     <div class="mc-dep" id="marcar-dep" hidden><input id="marcar-dep-nome" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Nome do dependente"><button type="button" data-salvar-dep="1">Incluir</button></div>
     <small class="dica">Marcando mais de um, os horários ficam seguidos, um depois do outro, no mesmo serviço.</small>`;
 }
@@ -1297,6 +1325,7 @@ document.addEventListener("input", (e) => {
     textoDoMarcar();
   }
 });
+document.addEventListener("focusin", (e) => { if (e.target?.id === "marcar-nome" && marcar && !marcar.cli) sugerirClientes(); });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target?.id === "marcar-dep-nome") { e.preventDefault(); incluirDependenteNovo(); }
 });
