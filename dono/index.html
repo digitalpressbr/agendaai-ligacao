@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Agenda · Samuel Cabeleireiro</title>
 <!-- Número da versão: carimbado pelo scripts/publicar-pagina.mjs a cada publicação (não editar à mão). -->
-<meta name="versao" content="20261209-1116">
+<meta name="versao" content="20261211-1040">
 <script>(function(){var t=localStorage.getItem("dono-tema")==="claro"?"claro":"escuro";document.documentElement.dataset.tema=t;})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon-64.png">
@@ -316,6 +316,14 @@
   .sugestoes:empty { display: none; }
   .sugestoes button { text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--borda); background: var(--sup); color: var(--branco); font: inherit; font-size: 14px; }
   .sugestoes button small { display: block; color: var(--prata-escura); font-size: 12px; margin-top: 2px; }
+  .mc-escolhido { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--vermelho); background: var(--sup); }
+  .mc-escolhido > div { flex: 1; min-width: 0; }
+  .mc-escolhido b { display: block; font-size: 15px; }
+  .mc-escolhido small { display: block; color: var(--prata-escura); font-size: 12px; margin-top: 2px; }
+  .mc-escolhido button, .mc-dep button { flex: none; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--borda); background: transparent; color: var(--branco); font: inherit; font-size: 13px; font-weight: 600; }
+  .mc-dep { display: flex; gap: 8px; margin-top: 8px; }
+  .mc-dep input { flex: 1; }
+  .sugestoes .mc-novo { border-style: dashed; }
   .confere-numero { margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--vermelho); font-size: 13px; }
   .marcar .confirma-reagendar { margin-top: 18px; }
   /* ---------- tema claro (o Samuel escolhe no botão do topo) ---------- */
@@ -1089,7 +1097,17 @@ $("folha-acoes").addEventListener("click", (e) => {
       return textoDoMarcar();
     }
     if (b.dataset.acao === "ocupar") return confirmarOcupar();
-    if (b.dataset.sugestao) return escolherCliente(b.dataset.sugestao);
+    if (b.dataset.sugestao) return escolherCliente(b.dataset.sugestao, b.dataset.dep);
+    if (b.dataset.novoCliente) return clienteNovo();
+    if (b.dataset.trocarCliente) return trocarCliente();
+    if (b.dataset.quem && marcar.cli) {
+      const id = b.dataset.quem, sel = marcar.cli.sel;
+      marcar.cli.sel = sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id];
+      desenharQuem(); return textoDoMarcar();
+    }
+    if (b.dataset.tirarNovo && marcar.cli) { marcar.cli.novos.splice(Number(b.dataset.tirarNovo), 1); desenharQuem(); return textoDoMarcar(); }
+    if (b.dataset.addDep) { $("marcar-dep").hidden = false; return $("marcar-dep-nome").focus(); }
+    if (b.dataset.salvarDep) return incluirDependenteNovo();
     if (b.dataset.servico) {
       marcar.servicoId = b.dataset.servico;
       document.querySelectorAll("#folha-acoes button[data-servico]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
@@ -1158,9 +1176,11 @@ function abrirMarcar(data, inicio) {
     <button class="confirma-reagendar" data-acao="ocupar"></button>
   </div>
   <div class="marcar" data-painel="agendar">
-    <label for="marcar-nome">Nome do cliente</label>
-    <input id="marcar-nome" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Ex.: João Pedro">
+    <label for="marcar-nome">Cliente</label>
+    <div class="mc-escolhido" id="marcar-escolhido" hidden></div>
+    <input id="marcar-nome" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Busque pelo nome, apelido ou número">
     <div class="sugestoes" id="marcar-sugestoes"></div>
+    <div id="marcar-quem" hidden></div>
     <label>Serviço</label>
     <div class="servicos">${servicos.map((sv) => `<button data-servico="${esc(sv.id)}" aria-pressed="${sv.id === marcar.servicoId}" ${sv.cabe ? "" : "disabled"}>
       ${esc(sv.nome)}<small>${sv.cabe ? (sv.naoOcupa ? "rapidinho · sem valor" : `${sv.duracaoMin} min · ${reais(sv.preco)}`) : "não cabe aqui"}</small></button>`).join("")}</div>
@@ -1168,39 +1188,114 @@ function abrirMarcar(data, inicio) {
       <label for="marcar-valor">Valor (opcional)</label>
       <input id="marcar-valor" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="Em branco = sem valor">
     </div>
-    <label for="marcar-fone">WhatsApp (opcional)</label>
-    <input id="marcar-fone" inputmode="tel" autocomplete="off" maxlength="20" placeholder="(64) 9 0000-0000">
-    <div class="confere-numero" id="marcar-confere" hidden></div>
-    <small class="dica">Com o número, o cliente recebe na hora a confirmação e, antes do horário, os lembretes da ${esc(dados.salao.atendente)}.</small>
+    <div id="marcar-novo" hidden>
+      <label for="marcar-fone">WhatsApp do cliente novo (opcional)</label>
+      <input id="marcar-fone" inputmode="tel" autocomplete="off" maxlength="20" placeholder="(64) 9 0000-0000">
+      <small class="dica">Com o número, o cliente recebe na hora a confirmação e, antes do horário, os lembretes da ${esc(dados.salao.atendente)}.</small>
+    </div>
     <button class="confirma-reagendar" data-acao="agendar"></button>
   </div>`;
   textoDoMarcar();
   $("veu").classList.add("aberto"); $("folha").classList.add("aberta");
 }
 
-// ---------- nome que puxa o número (30/11/2026) ----------
+// ---------- cliente escolhido na lista, com os dependentes (Rodrigo, 11/12/2026) ----------
+// O Samuel escolhe o nome na lista (busca por nome, apelido ou número) e marca quem vai ser atendido:
+// o titular, um dependente ou vários de uma vez, um depois do outro. Quem não está na lista entra
+// por "Cliente novo". Assim não nasce cadastro repetido de quem já existe.
 const semAcento = (t) => String(t || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+const clientePorId = (id) => (dados.clientes || []).find((c) => c.pessoaId === id);
+const familiaDe = (titularId) => (dados.clientes || []).filter((c) => c.pessoaId === titularId || c.titularId === titularId);
+function rotuloCliente(c) { return `${esc(c.nome)}${c.apelido ? ` (${esc(c.apelido)})` : ""}`; }
 function sugerirClientes() {
   const caixa = $("marcar-sugestoes");
   if (!caixa) return;
-  const busca = semAcento($("marcar-nome").value);
+  const texto = $("marcar-nome").value;
+  const busca = semAcento(texto);
+  const digitos = texto.replace(/\D/g, "");
   if (busca.length < 2) { caixa.innerHTML = ""; return; }
-  const achados = (dados.clientes || []).filter((c) => semAcento(c.nome).includes(busca) || semAcento(c.apelido).includes(busca)).slice(0, 4);
-  caixa.innerHTML = achados.map((c) => `<button type="button" data-sugestao="${esc(c.pessoaId)}">${esc(c.nome)}${c.apelido ? ` (${esc(c.apelido)})` : ""}<small>📱 ${esc(foneBonito(c.whatsapp))}</small></button>`).join("");
+  const bate = (c) => semAcento(c.nome).includes(busca) || semAcento(c.apelido).includes(busca) || (digitos.length >= 4 && c.whatsapp.includes(digitos));
+  const vistos = new Set();
+  const itens = [];
+  for (const c of dados.clientes || []) {
+    if (!bate(c)) continue;
+    const titular = c.titularId ? clientePorId(c.titularId) : c;
+    if (!titular || vistos.has(titular.pessoaId + (c.titularId ? c.pessoaId : ""))) continue;
+    vistos.add(titular.pessoaId + (c.titularId ? c.pessoaId : ""));
+    itens.push({ titular, dep: c.titularId ? c : null });
+    if (itens.length >= 6) break;
+  }
+  const fone = (c) => (c.whatsapp ? `📱 ${esc(foneBonito(c.whatsapp))}` : "sem número (balcão)");
+  caixa.innerHTML = itens.map(({ titular, dep }) => dep
+    ? `<button type="button" data-sugestao="${esc(titular.pessoaId)}" data-dep="${esc(dep.pessoaId)}">${esc(dep.nome)}<small>dependente de ${esc(titular.nome)} · ${fone(titular)}</small></button>`
+    : `<button type="button" data-sugestao="${esc(titular.pessoaId)}">${rotuloCliente(titular)}<small>${fone(titular)}${familiaDe(titular.pessoaId).length > 1 ? ` · ${familiaDe(titular.pessoaId).length - 1} dependente(s)` : ""}</small></button>`).join("")
+    + `<button type="button" class="mc-novo" data-novo-cliente="1">➕ Cliente novo: ${esc(texto.trim())}<small>Só se ele não estiver na lista acima</small></button>`;
 }
-function escolherCliente(id) {
-  const c = (dados.clientes || []).find((x) => x.pessoaId === id);
-  if (!c) return;
-  $("marcar-nome").value = c.nome;
-  $("marcar-fone").value = foneBonito(c.whatsapp);
+function escolherCliente(titularId, depId) {
+  const t = clientePorId(titularId);
+  if (!t) return;
+  marcar.cli = { titularId, sel: [depId || titularId], novos: [] };
+  marcar.novoCliente = false;
+  $("marcar-nome").value = "";
+  $("marcar-nome").hidden = true;
   $("marcar-sugestoes").innerHTML = "";
-  const conf = $("marcar-confere");
-  conf.hidden = false;
-  conf.innerHTML = `Confira se é a mesma pessoa: <b>${esc(c.nome)}</b>${c.apelido ? ` (${esc(c.apelido)})` : ""}, WhatsApp <b>${esc(foneBonito(c.whatsapp))}</b>. Se for outra pessoa com o mesmo nome, apague o número e digite o certo.`;
+  $("marcar-novo").hidden = true;
+  const card = $("marcar-escolhido");
+  card.hidden = false;
+  card.innerHTML = `<div><b>${rotuloCliente(t)}</b><small>${t.whatsapp ? `📱 ${esc(foneBonito(t.whatsapp))}` : "sem número (balcão): não recebe mensagem"}</small></div><button type="button" data-trocar-cliente="1">Trocar</button>`;
+  desenharQuem();
+  textoDoMarcar();
+}
+function trocarCliente() {
+  marcar.cli = null;
+  marcar.novoCliente = false;
+  $("marcar-escolhido").hidden = true;
+  $("marcar-quem").hidden = true;
+  $("marcar-novo").hidden = true;
+  const i = $("marcar-nome");
+  i.hidden = false; i.value = ""; i.focus();
+  textoDoMarcar();
+}
+function desenharQuem() {
+  const caixa = $("marcar-quem");
+  const cli = marcar?.cli;
+  if (!caixa || !cli) return;
+  const fam = familiaDe(cli.titularId).sort((a, b) => (a.pessoaId === cli.titularId ? -1 : b.pessoaId === cli.titularId ? 1 : a.nome.localeCompare(b.nome, "pt-BR")));
+  caixa.hidden = false;
+  caixa.innerHTML = `<label>Quem vai ser atendido?</label>
+    <div class="chips quebra">${fam.map((c) => `<button type="button" data-quem="${esc(c.pessoaId)}" aria-pressed="${cli.sel.includes(c.pessoaId)}">${esc(c.nome)}<small>${c.pessoaId === cli.titularId ? "titular" : "dependente"}</small></button>`).join("")}${cli.novos.map((n, i) => `<button type="button" data-tirar-novo="${i}" aria-pressed="true">${esc(n)}<small>novo · tocar tira</small></button>`).join("")}<button type="button" data-add-dep="1">➕ Dependente<small>novo</small></button></div>
+    <div class="mc-dep" id="marcar-dep" hidden><input id="marcar-dep-nome" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Nome do dependente"><button type="button" data-salvar-dep="1">Incluir</button></div>
+    <small class="dica">Marcando mais de um, os horários ficam seguidos, um depois do outro, no mesmo serviço.</small>`;
+}
+function incluirDependenteNovo() {
+  const i = $("marcar-dep-nome");
+  const nome = (i?.value || "").trim().replace(/\s+/g, " ");
+  if (!nome || !marcar?.cli) return;
+  const ja = familiaDe(marcar.cli.titularId).find((c) => semAcento(c.nome) === semAcento(nome));
+  if (ja) { if (!marcar.cli.sel.includes(ja.pessoaId)) marcar.cli.sel.push(ja.pessoaId); }
+  else if (!marcar.cli.novos.some((n) => semAcento(n) === semAcento(nome))) marcar.cli.novos.push(nome);
+  desenharQuem();
+  textoDoMarcar();
+}
+function clienteNovo() {
+  marcar.cli = null;
+  marcar.novoCliente = true;
+  $("marcar-sugestoes").innerHTML = "";
+  $("marcar-novo").hidden = false;
+  $("marcar-fone").focus();
+  textoDoMarcar();
 }
 document.addEventListener("input", (e) => {
-  if (e.target?.id === "marcar-nome") { sugerirClientes(); const c = $("marcar-confere"); if (c) c.hidden = true; }
+  if (e.target?.id === "marcar-nome" && marcar) {
+    if (marcar.novoCliente) { marcar.novoCliente = false; $("marcar-novo").hidden = true; }
+    sugerirClientes();
+    textoDoMarcar();
+  }
 });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target?.id === "marcar-dep-nome") { e.preventDefault(); incluirDependenteNovo(); }
+});
+const quantosNoMarcar = () => (marcar?.cli ? marcar.cli.sel.length + marcar.cli.novos.length : 1);
 
 function textoDoMarcar() {
   const o = document.querySelector('#folha-acoes [data-acao="ocupar"]');
@@ -1213,17 +1308,34 @@ function textoDoMarcar() {
   const sv = (dados.servicos || []).find((x) => x.id === marcar.servicoId);
   const caixaValor = $("marcar-valor-caixa");
   if (caixaValor) caixaValor.hidden = !(sv && sv.preco === 0);
-  b.disabled = !sv;
-  b.textContent = sv ? `Agendar ${horaFalada(marcar.inicio)} às ${horaFalada(paraHHMM(minutos(marcar.inicio) + sv.duracaoMin))}` : "Nenhum serviço cabe aqui";
+  const n = quantosNoMarcar();
+  const dur = sv ? sv.duracaoMin * Math.max(n, 1) : 0;
+  const coube = !!sv && (n <= 1 || cabe(marcar.data, marcar.inicio, dur, sv.naoOcupa));
+  b.disabled = !sv || n === 0 || !coube;
+  b.textContent = !sv ? "Nenhum serviço cabe aqui"
+    : n === 0 ? "Escolha quem vai ser atendido"
+    : !coube ? `Não cabem ${n} seguidos a partir das ${horaFalada(marcar.inicio)}`
+    : n > 1 ? `Agendar ${n} seguidos: ${horaFalada(marcar.inicio)} às ${horaFalada(paraHHMM(minutos(marcar.inicio) + dur))}`
+    : `Agendar ${horaFalada(marcar.inicio)} às ${horaFalada(paraHHMM(minutos(marcar.inicio) + sv.duracaoMin))}`;
 }
 
 async function confirmarMarcar() {
   if (!marcar || agindo) return;
   const nome = $("marcar-nome").value.trim();
-  if (!nome) { $("marcar-nome").focus(); avisar("Falta o nome", "Escreva o nome do cliente."); return; }
+  let pedido;
+  // Digitou o dependente novo e não tocou em "Incluir": entra do mesmo jeito.
+  if (marcar.cli && $("marcar-dep-nome")?.value.trim()) incluirDependenteNovo();
+  if (marcar.cli) {
+    pedido = { acao: "agendar", titularId: marcar.cli.titularId, pessoaIds: marcar.cli.sel, novosDependentes: marcar.cli.novos, servicoId: marcar.servicoId, data: marcar.data, inicio: marcar.inicio };
+  } else if (marcar.novoCliente && nome) {
+    pedido = { acao: "agendar", nome, telefone: $("marcar-fone").value.trim(), servicoId: marcar.servicoId, data: marcar.data, inicio: marcar.inicio };
+  } else {
+    $("marcar-nome").focus();
+    avisar(nome ? "Escolha na lista" : "Falta o cliente", nome ? "Toque no nome do cliente na lista. Se ele ainda não tem cadastro, toque em “Cliente novo”." : "Busque o cliente pelo nome, apelido ou número.");
+    return;
+  }
   agindo = true;
   document.querySelectorAll("#folha-acoes button").forEach((b) => (b.disabled = true));
-  const pedido = { acao: "agendar", nome, telefone: $("marcar-fone").value.trim(), servicoId: marcar.servicoId, data: marcar.data, inicio: marcar.inicio };
   const svEscolhido = (dados.servicos || []).find((x) => x.id === marcar.servicoId);
   const valor = Number(($("marcar-valor")?.value || "").replace(/[^\d,.]/g, "").replace(",", "."));
   if (svEscolhido && svEscolhido.preco === 0 && valor > 0) pedido.preco = valor;
