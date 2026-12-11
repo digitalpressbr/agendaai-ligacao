@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Agenda · Samuel Cabeleireiro</title>
 <!-- Número da versão: carimbado pelo scripts/publicar-pagina.mjs a cada publicação (não editar à mão). -->
-<meta name="versao" content="20261211-1054">
+<meta name="versao" content="20261211-1101">
 <script>(function(){var t=localStorage.getItem("dono-tema")==="claro"?"claro":"escuro";document.documentElement.dataset.tema=t;})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon-64.png">
@@ -324,6 +324,11 @@
   .mc-dep { display: flex; gap: 8px; margin-top: 8px; }
   .mc-dep input { flex: 1; }
   .sugestoes .mc-novo { border-style: dashed; }
+  .mc-busca { display: flex; gap: 8px; }
+  .mc-busca input { flex: 1; min-width: 0; }
+  .mc-mais { flex: none; width: 64px; border-radius: 12px; border: 1px solid var(--vermelho); background: var(--vermelho); color: #fff; font: inherit; font-size: 24px; font-weight: 700; line-height: 1; }
+  .mc-mais small { display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; margin-top: 2px; }
+  .mc-segurado { padding: 10px 12px; border-radius: 10px; background: var(--sup); border: 1px solid var(--borda); font-size: 13px; }
   .sugestoes button b { display: block; font-size: 16px; font-weight: 700; }
   .sugestoes.toda { max-height: 340px; overflow-y: auto; padding-right: 2px; }
   .confere-numero .mc-usar { margin-left: 6px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--vermelho); background: var(--vermelho); color: #fff; font: inherit; font-size: 12px; font-weight: 700; }
@@ -1105,6 +1110,7 @@ $("folha-acoes").addEventListener("click", (e) => {
     if (b.dataset.acao === "ocupar") return confirmarOcupar();
     if (b.dataset.sugestao) return escolherCliente(b.dataset.sugestao, b.dataset.dep);
     if (b.dataset.novoCliente) return clienteNovo();
+    if (b.dataset.cancelarNovo) return voltarParaLista();
     if (b.dataset.trocarCliente) return trocarCliente();
     if (b.dataset.quem && marcar.cli) {
       const id = b.dataset.quem, sel = marcar.cli.sel;
@@ -1184,21 +1190,30 @@ function abrirMarcar(data, inicio) {
   <div class="marcar" data-painel="agendar">
     <label for="marcar-nome">Cliente</label>
     <div class="mc-escolhido" id="marcar-escolhido" hidden></div>
-    <input id="marcar-nome" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Digite o apelido ou o nome, ou toque para ver a lista">
+    <div class="mc-busca" id="marcar-busca">
+      <input id="marcar-nome" maxlength="60" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Apelido ou nome, ou toque para ver a lista">
+      <button type="button" class="mc-mais" data-novo-cliente="1" aria-label="Cadastrar cliente novo">＋<small>Novo</small></button>
+    </div>
     <div class="sugestoes" id="marcar-sugestoes"></div>
     <div id="marcar-quem" hidden></div>
+    <div id="marcar-novo" class="mc-cadastro" hidden>
+      <div class="mc-segurado" id="marcar-segurado"></div>
+      <label for="marcar-apelido">Apelido (como você conhece)</label>
+      <input id="marcar-apelido" maxlength="80" autocomplete="off" autocapitalize="words" placeholder="Ex.: Codorna, do posto">
+      <label for="marcar-nome-novo">Nome completo</label>
+      <input id="marcar-nome-novo" maxlength="60" autocomplete="off" autocapitalize="words" placeholder="Nome e sobrenome">
+      <label for="marcar-fone">WhatsApp</label>
+      <input id="marcar-fone" inputmode="tel" autocomplete="off" maxlength="20" placeholder="(64) 9 0000-0000">
+      <div class="confere-numero" id="marcar-confere" hidden></div>
+      <small class="dica">Ao agendar, o cliente já entra na lista de clientes e recebe a confirmação no WhatsApp. Um cadastro por número: filho ou parente de quem já tem cadastro é dependente dele.</small>
+      <button type="button" class="editar-nome" data-cancelar-novo="1">Voltar para a lista</button>
+    </div>
     <label>Serviço</label>
     <div class="servicos">${servicos.map((sv) => `<button data-servico="${esc(sv.id)}" aria-pressed="${sv.id === marcar.servicoId}" ${sv.cabe ? "" : "disabled"}>
       ${esc(sv.nome)}<small>${sv.cabe ? (sv.naoOcupa ? "rapidinho · sem valor" : `${sv.duracaoMin} min · ${reais(sv.preco)}`) : "não cabe aqui"}</small></button>`).join("")}</div>
     <div id="marcar-valor-caixa" hidden>
       <label for="marcar-valor">Valor (opcional)</label>
       <input id="marcar-valor" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="Em branco = sem valor">
-    </div>
-    <div id="marcar-novo" hidden>
-      <label for="marcar-fone">WhatsApp do cliente novo</label>
-      <input id="marcar-fone" inputmode="tel" autocomplete="off" maxlength="20" placeholder="(64) 9 0000-0000">
-      <div class="confere-numero" id="marcar-confere" hidden></div>
-      <small class="dica">Cliente novo entra na lista de clientes com este número. Um cadastro por número: filho ou parente de quem já tem cadastro é dependente dele. O cliente recebe na hora a confirmação e, antes do horário, os lembretes da ${esc(dados.salao.atendente)}.</small>
     </div>
     <button class="confirma-reagendar" data-acao="agendar"></button>
   </div>`;
@@ -1266,10 +1281,11 @@ function sugerirClientes() {
 function escolherCliente(titularId, depId) {
   const t = clientePorId(titularId);
   if (!t) return;
+  soltarReserva();
   marcar.cli = { titularId, sel: [depId || titularId], novos: [] };
   marcar.novoCliente = false;
   $("marcar-nome").value = "";
-  $("marcar-nome").hidden = true;
+  $("marcar-busca").hidden = true;
   $("marcar-sugestoes").innerHTML = "";
   $("marcar-sugestoes").classList.remove("toda");
   $("marcar-novo").hidden = true;
@@ -1285,8 +1301,9 @@ function trocarCliente() {
   $("marcar-escolhido").hidden = true;
   $("marcar-quem").hidden = true;
   $("marcar-novo").hidden = true;
+  $("marcar-busca").hidden = false;
   const i = $("marcar-nome");
-  i.hidden = false; i.value = ""; i.focus(); sugerirClientes();
+  i.value = ""; i.focus(); sugerirClientes();
   textoDoMarcar();
 }
 function desenharQuem() {
@@ -1310,17 +1327,49 @@ function incluirDependenteNovo() {
   desenharQuem();
   textoDoMarcar();
 }
-function clienteNovo() {
+// Cliente que não está na lista (Rodrigo, 11/12/2026): o ＋ segura o horário enquanto ele cadastra, e o
+// "Agendar" cadastra e marca no mesmo passo. Ninguém (nem a Sol) pega o horário nesse meio-tempo.
+async function clienteNovo() {
+  if (!marcar || agindo) return;
+  const digitado = $("marcar-nome").value.trim();
+  if (!marcar.reservaId) {
+    agindo = true;
+    try {
+      const r = await chamar({ acao: "segurar", data: marcar.data, inicio: marcar.inicio, servicoId: marcar.servicoId || "corte" });
+      if (!r.ok) { avisar("Não deu", r.erro || "Esse horário acabou de ser ocupado."); return; }
+      marcar.reservaId = r.resumo;
+    } catch {
+      avisar("Sem conexão", "Não consegui segurar o horário. Tente de novo."); return;
+    } finally { agindo = false; }
+  }
   marcar.cli = null;
   marcar.novoCliente = true;
+  $("marcar-busca").hidden = true;
   $("marcar-sugestoes").innerHTML = "";
+  $("marcar-sugestoes").classList.remove("toda");
+  $("marcar-quem").hidden = true;
   $("marcar-novo").hidden = false;
-  $("marcar-fone").focus();
+  $("marcar-segurado").innerHTML = `🔒 Horário das <b>${horaFalada(marcar.inicio)}</b> segurado enquanto você cadastra.`;
+  if (digitado && !$("marcar-apelido").value) $("marcar-apelido").value = digitado;
+  $("marcar-apelido").focus();
+  textoDoMarcar();
+}
+function soltarReserva() {
+  if (!marcar?.reservaId) return;
+  const id = marcar.reservaId;
+  marcar.reservaId = null;
+  chamar({ acao: "soltar", id }).catch(() => {});
+}
+function voltarParaLista() {
+  soltarReserva();
+  marcar.novoCliente = false;
+  $("marcar-novo").hidden = true;
+  $("marcar-busca").hidden = false;
+  const i = $("marcar-nome"); i.focus(); sugerirClientes();
   textoDoMarcar();
 }
 document.addEventListener("input", (e) => {
   if (e.target?.id === "marcar-nome" && marcar) {
-    if (marcar.novoCliente) { marcar.novoCliente = false; $("marcar-novo").hidden = true; }
     sugerirClientes();
     textoDoMarcar();
   }
@@ -1376,12 +1425,14 @@ async function confirmarMarcar() {
   if (marcar.cli && $("marcar-dep-nome")?.value.trim()) incluirDependenteNovo();
   if (marcar.cli) {
     pedido = { acao: "agendar", titularId: marcar.cli.titularId, pessoaIds: marcar.cli.sel, novosDependentes: marcar.cli.novos, servicoId: marcar.servicoId, data: marcar.data, inicio: marcar.inicio };
-  } else if (marcar.novoCliente && nome) {
+  } else if (marcar.novoCliente) {
+    const apelido = $("marcar-apelido").value.trim(), nomeNovo = $("marcar-nome-novo").value.trim();
     const fone = $("marcar-fone").value.trim();
+    if (!apelido && !nomeNovo) { $("marcar-apelido").focus(); avisar("Falta o cliente", "Escreva o apelido ou o nome do cliente."); return; }
     if (fone.replace(/\D/g, "").length < 10) { $("marcar-fone").focus(); avisar("Falta o WhatsApp", "Cliente novo precisa do número com DDD. Se ele veio com alguém que já tem cadastro, escolha essa pessoa e marque como dependente."); return; }
     const dono = donoDoNumero(fone);
     if (dono) { avisar("Número já cadastrado", `Esse WhatsApp já é de ${dono.nome}. Toque em “Escolher” para marcar nele.`); return; }
-    pedido = { acao: "agendar", nome, telefone: fone, servicoId: marcar.servicoId, data: marcar.data, inicio: marcar.inicio };
+    pedido = { acao: "agendar", nome: nomeNovo, apelido, telefone: fone, reservaId: marcar.reservaId || "", servicoId: marcar.servicoId, data: marcar.data, inicio: marcar.inicio };
   } else {
     $("marcar-nome").focus();
     avisar(nome ? "Escolha na lista" : "Falta o cliente", nome ? "Toque no nome do cliente na lista. Se ele ainda não tem cadastro, toque em “Cliente novo”." : "Busque o cliente pelo nome, apelido ou número.");
@@ -1394,7 +1445,7 @@ async function confirmarMarcar() {
   if (svEscolhido && svEscolhido.preco === 0 && valor > 0) pedido.preco = valor;
   try {
     const r = await chamar(pedido);
-    if (r.ok) { fechar(); avisar("Agendado", r.resumo); navigator.vibrate?.(40); }
+    if (r.ok) { if (marcar) marcar.reservaId = null; fechar(); avisar("Agendado", r.resumo); navigator.vibrate?.(40); }
     else { avisar("Não deu", r.erro || "Tente de novo."); }
   } catch {
     avisar("Sem conexão", "Não consegui falar com o sistema. Tente de novo.");
@@ -1997,7 +2048,7 @@ $("cl-busca").addEventListener("input", (e) => { cl.busca = e.target.value; cl.a
 $("cl-filtro").onclick = () => { cl.soFalta = !cl.soFalta; $("cl-filtro").setAttribute("aria-pressed", String(cl.soFalta)); cl.aberto = null; desenharClientes(); };
 $("fechar-clientes").onclick = fecharClientes;
 
-function fechar() { $("veu").classList.remove("aberto"); $("folha").classList.remove("aberta"); aberto = null; confirmando = ""; reag = null; marcar = null; ocupAberta = null; editando = false; pararAjustes(); }
+function fechar() { soltarReserva(); $("veu").classList.remove("aberto"); $("folha").classList.remove("aberta"); aberto = null; confirmando = ""; reag = null; marcar = null; ocupAberta = null; editando = false; pararAjustes(); }
 
 // ---------- engrenagem: liga/desliga da Sol e conexão do WhatsApp do Samuel ----------
 let ajustes = null; // { wpp, codigo, qr, pedindo, erro }
