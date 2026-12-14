@@ -8,7 +8,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Agenda · Samuel Cabeleireiro</title>
 <!-- Número da versão: carimbado pelo scripts/publicar-pagina.mjs a cada publicação (não editar à mão). -->
-<meta name="versao" content="20261211-1101">
+<meta name="versao" content="20261214-1712">
 <script>(function(){var t=localStorage.getItem("dono-tema")==="claro"?"claro":"escuro";document.documentElement.dataset.tema=t;})();</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="favicon-64.png">
@@ -119,6 +119,17 @@
   .dia.escolhido .qtd i { background: #fff; }
   .dia .ponto-novo { position: absolute; top: 6px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--vermelho-brilho); box-shadow: 0 0 8px var(--vermelho-brilho); }
   .dia.escolhido .ponto-novo { background: #fff; box-shadow: 0 0 8px #fff; }
+  /* feriado (14/12/2026): quadradinho dourado com o nome do feriado */
+  .dia.feriado, .mesgrade .cel.feriado { background: linear-gradient(180deg, rgba(222,168,62,.34), rgba(222,168,62,.12)); border: 1px solid #dea83e; }
+  .dia.feriado .num, .mesgrade .cel.feriado .num { color: #f3c766; }
+  .dia .fer, .mesgrade .cel .fer { display: block; max-width: 100%; padding: 0 3px; font-size: 8.5px; font-weight: 700; line-height: 1.15; letter-spacing: .02em; color: #f3c766; text-transform: uppercase; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+  .dia .fer { margin-top: 3px; }
+  .dia.feriado-aberto, .mesgrade .cel.feriado-aberto { border: 1px dashed #dea83e; }
+  .dia.escolhido .fer, .mesgrade .cel.escolhido .fer { color: #fff; }
+  .dia.feriado.escolhido, .mesgrade .cel.feriado.escolhido { background: linear-gradient(180deg, var(--vermelho), var(--vermelho-escuro)); }
+  .faixa-feriado { margin: 0 0 10px; padding: 10px 14px; border-radius: 12px; border: 1px solid #dea83e; background: rgba(222,168,62,.16); color: #f3c766; font-weight: 700; font-size: 14px; }
+  .faixa-feriado small { display: block; margin-top: 2px; font-weight: 500; font-size: 12px; color: var(--prata); }
+  .etiqueta.feriado-et { background: #dea83e; color: #1a1205; }
 
   /* ---------- mês ---------- */
   .mesgrade { padding: 6px 12px 4px; }
@@ -828,14 +839,17 @@ function desenharSemana() {
     const d = somar(ini, i);
     const n = marcadosNoDia(d).length;
     const info = infoDia(d);
-    const cls = ["dia", d === dados?.hoje && "hoje", d === escolhido && "escolhido", info && !info.expediente.length && "fechado"].filter(Boolean).join(" ");
+    const cls = ["dia", d === dados?.hoje && "hoje", d === escolhido && "escolhido", info && !info.expediente.length && "fechado", classeFeriado(info)].filter(Boolean).join(" ");
     const novo = doDia(d).some(ehNovo);
-    return `<button class="${cls}" data-dia="${d}" aria-label="${DIAS[diaSemana(d)]} ${Number(d.slice(8))}, ${n} horários">
+    return `<button class="${cls}" data-dia="${d}" aria-label="${DIAS[diaSemana(d)]} ${Number(d.slice(8))}, ${info?.feriado ? `feriado: ${esc(info.feriado)}, ` : ""}${n} horários">
       ${novo ? '<span class="ponto-novo"></span>' : ""}
       <div class="sem">${DIAS_CURTOS[diaSemana(d)]}</div><div class="num">${Number(d.slice(8))}</div>
-      <div class="qtd"><i style="width:${Math.round((n / maior) * 100)}%"></i></div></button>`;
+      ${info?.feriado ? `<span class="fer">${esc(info.feriado)}</span>` : `<div class="qtd"><i style="width:${Math.round((n / maior) * 100)}%"></i></div>`}</button>`;
   }).join("");
 }
+
+/** Feriado no calendário: dourado quando fecha o dia; tracejado quando o Samuel liberou para atender. */
+function classeFeriado(info) { return info?.feriado ? (info.feriadoLiberado ? "feriado-aberto" : "feriado") : ""; }
 
 function desenharMes() {
   const ini = segundaDa(primeiroDoMes(escolhido));
@@ -844,9 +858,9 @@ function desenharMes() {
     const d = somar(ini, i);
     const n = marcadosNoDia(d).length;
     const info = infoDia(d);
-    const cls = ["cel", d.slice(0, 7) !== mes && "fora", d === dados?.hoje && "hoje", d === escolhido && "escolhido", info && !info.expediente.length && "fechado"].filter(Boolean).join(" ");
+    const cls = ["cel", d.slice(0, 7) !== mes && "fora", d === dados?.hoje && "hoje", d === escolhido && "escolhido", info && !info.expediente.length && "fechado", classeFeriado(info)].filter(Boolean).join(" ");
     const pontos = n > 3 ? '<i></i><i></i><i></i><span class="mais">+</span>' : "<i></i>".repeat(n);
-    return `<button class="${cls}" data-dia="${d}" aria-label="${Number(d.slice(8))}, ${n} horários"><span class="num">${Number(d.slice(8))}</span><span class="pontos">${pontos}</span></button>`;
+    return `<button class="${cls}" data-dia="${d}" aria-label="${Number(d.slice(8))}, ${info?.feriado ? `feriado: ${esc(info.feriado)}, ` : ""}${n} horários"><span class="num">${Number(d.slice(8))}</span>${info?.feriado ? `<span class="fer">${esc(info.feriado)}</span>` : ""}<span class="pontos">${pontos}</span></button>`;
   }).join("");
 }
 
@@ -874,9 +888,12 @@ function desenharLista() {
   const abertos = todos.filter((h) => h.status === "marcado");
   const prox = ehHoje ? abertos.find((h) => minutos(h.inicio) >= dados.agoraMin) : d > dados.hoje ? abertos[0] : null;
   const esp = (dados.esperas || []).filter((e) => e.data === d);
-  $("esperas").innerHTML = esp.length
-    ? `<div class="espera">🔔 Querem este dia: ${esp.map((e) => `<b>${esc(e.cliente)}</b> (${e.origem === "tentou" ? "tentou marcar" : e.origem === "encaixe" ? "vem aguardar encaixe" : "pediu aviso"}${e.status === "avisada" ? `, avisado das ${horaFalada(e.horarioOferecido)}` : ""})`).join(", ")}</div>`
+  const faixaFeriado = info?.feriado
+    ? `<div class="faixa-feriado">🎉 Feriado: ${esc(info.feriado)}<small>${info.feriadoLiberado ? "Você liberou este dia para atender." : "Dia fechado. Para atender, toque no horário ocupado e libere o dia."}</small></div>`
     : "";
+  $("esperas").innerHTML = faixaFeriado + (esp.length
+    ? `<div class="espera">🔔 Querem este dia: ${esp.map((e) => `<b>${esc(e.cliente)}</b> (${e.origem === "tentou" ? "tentou marcar" : e.origem === "encaixe" ? "vem aguardar encaixe" : "pediu aviso"}${e.status === "avisada" ? `, avisado das ${horaFalada(e.horarioOferecido)}` : ""})`).join(", ")}</div>`
+    : "");
   $("ver-dia").hidden = !info?.expediente.length;
   $("n-proximo").textContent = prox ? horaFalada(prox.inicio) : "—";
   $("n-proximo-rot").textContent = ehHoje || d > dados.hoje ? "próximo" : "encerrado";
@@ -903,7 +920,7 @@ function desenharLista() {
       cursor = Math.max(cursor ?? 0, minutos(h.fim));
       partes.push(`<button class="horario ocupado ${passou(h) ? "passado" : ""}" data-ocup="${esc(h.id)}">
       <div class="hora">${h.inicio}<small>até ${h.fim}</small></div>
-      <div class="quem"><strong>Ocupado<span class="etiqueta ocupada">SEU</span></strong><em>${esc(h.motivo) || "compromisso seu"}</em></div>
+      <div class="quem">${h.feriado ? `<strong>Feriado<span class="etiqueta feriado-et">FECHADO</span></strong><em>${esc(h.feriado)} · o dia inteiro</em>` : `<strong>Ocupado<span class="etiqueta ocupada">SEU</span></strong><em>${esc(h.motivo) || "compromisso seu"}</em>`}</div>
       <div class="valor"></div></button>`);
       continue;
     }
@@ -1184,7 +1201,7 @@ function abrirMarcar(data, inicio) {
     <div class="chips quebra">${fins.map((f) => `<button data-fim="${f}" aria-pressed="${f === marcar.fim}">${horaFalada(f)}</button>`).join("") || '<span class="nada">Não dá para ocupar a partir daqui.</span>'}</div>
     <label for="ocupar-motivo">Motivo (opcional, só você vê)</label>
     <input id="ocupar-motivo" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Ex.: médico, banco">
-    <small class="dica">Ninguém marca nesse período, nem a ${esc(dados.salao.atendente)}. Se você liberar depois, quem tentou marcar nesse dia recebe o aviso da vaga.</small>
+    <small class="dica">Ninguém marca nesse período, nem a ${esc(dados.salao.atendente)}.</small>
     <button class="confirma-reagendar" data-acao="ocupar"></button>
   </div>
   <div class="marcar" data-painel="agendar">
@@ -1496,19 +1513,23 @@ function abrirOcupacao(id) {
   fechar();
   if (!mesmo) confirmando = "";
   ocupAberta = id;
-  $("folha-nome").textContent = "Horário ocupado";
+  $("folha-nome").textContent = o.feriado ? `Feriado: ${o.feriado}` : "Horário ocupado";
   $("folha-sub").textContent = `${DIAS[diaSemana(o.data)]}, ${o.data.slice(8)}/${o.data.slice(5, 7)} · ${horaFalada(o.inicio)} às ${horaFalada(o.fim)}`;
-  $("folha-dados").innerHTML = `<dt>Motivo</dt><dd>${esc(o.motivo) || "Compromisso seu"}</dd>`;
+  $("folha-dados").innerHTML = o.feriado ? `<dt>Feriado</dt><dd>${esc(o.feriado)}, dia fechado</dd>` : `<dt>Motivo</dt><dd>${esc(o.motivo) || "Compromisso seu"}</dd>`;
   $("folha-wpp").hidden = true;
   desenharOcupacao(o);
   $("veu").classList.add("aberto"); $("folha").classList.add("aberta");
 }
 function desenharOcupacao(o) {
-  const esp = (dados.esperas || []).filter((e) => e.data === o.data && e.status === "esperando");
-  const quem = esp.length
-    ? `<div class="interessados">🔔 Ao liberar, a ${esc(dados.salao.atendente)} avisa da vaga: ${esp.map((e) => `<b>${esc(e.cliente)}</b>`).join(", ")}.</div>`
-    : `<div class="interessados">Ninguém tentou marcar nesse dia até agora. Se alguém tentar, recebe o aviso quando você liberar.</div>`;
-  $("folha-acoes").innerHTML = `${quem}<div class="acoes"><button class="liberar ${confirmando === "liberar" ? "confirmar" : ""}" data-acao="liberar">${confirmando === "liberar" ? "Toque de novo para liberar" : "Liberar horário"}</button></div>`;
+  // Sem aviso automático de vaga (Samuel, 14/12/2026): só mostra quem pediu para ele avisar.
+  const esp = (dados.esperas || []).filter((e) => e.data === o.data && e.status === "esperando" && e.origem === "pediu");
+  const quem = o.feriado
+    ? `<div class="interessados">Se você for atender neste feriado, libere o dia: a ${esc(dados.salao.atendente)} volta a marcar nele.</div>`
+    : esp.length
+      ? `<div class="interessados">🔔 Pediram para você avisar se abrir horário neste dia: ${esp.map((e) => `<b>${esc(e.cliente)}</b>`).join(", ")}.</div>`
+      : "";
+  const rotulo = o.feriado ? "Liberar o dia (vou atender)" : "Liberar horário";
+  $("folha-acoes").innerHTML = `${quem}<div class="acoes"><button class="liberar ${confirmando === "liberar" ? "confirmar" : ""}" data-acao="liberar">${confirmando === "liberar" ? "Toque de novo para liberar" : rotulo}</button></div>`;
 }
 async function liberarOcupacao() {
   const o = (dados.ocupacoes || []).find((x) => x.id === ocupAberta);
@@ -1578,7 +1599,9 @@ function desenharDia() {
     const span = Math.max(1, Math.round((minutos(o.fim) - minutos(o.inicio)) / g));
     if (linha < 1 || linha > linhas) continue;
     for (let k = 0; k < span; k++) ocupada.add(linha + k);
-    partes.push(`<button class="bloco ocupado" data-ocup="${esc(o.id)}" style="grid-row:${linha} / span ${span}"><strong>Ocupado</strong><em>${esc(o.motivo) || "compromisso seu"} · até ${horaFalada(o.fim)}</em></button>`);
+    partes.push(o.feriado
+      ? `<button class="bloco ocupado" data-ocup="${esc(o.id)}" style="grid-row:${linha} / span ${span}"><strong>Feriado: ${esc(o.feriado)}</strong><em>dia fechado · toque para liberar</em></button>`
+      : `<button class="bloco ocupado" data-ocup="${esc(o.id)}" style="grid-row:${linha} / span ${span}"><strong>Ocupado</strong><em>${esc(o.motivo) || "compromisso seu"} · até ${horaFalada(o.fim)}</em></button>`);
   }
   for (let i = 1; i <= linhas; i++) {
     const m = ini + (i - 1) * g;
